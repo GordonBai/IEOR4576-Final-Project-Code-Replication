@@ -1,0 +1,14 @@
+{
+  "core_historical_prediction_files": 100,
+  "stochastic_final_fits": 90,
+  "stochastic_validation_fits": 360,
+  "frozen_recent_fit_pairs": 30,
+  "graph_asset_days": {
+    "original": 412079,
+    "dedup": 397419,
+    "original_control": 412079
+  },
+  "verified_evaluation_segments": 3,
+  "replayed_common_mark_endpoints": 96,
+  "status": "PASS"
+}

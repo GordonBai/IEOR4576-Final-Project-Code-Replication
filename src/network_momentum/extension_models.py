@@ -690,6 +690,7 @@ def run_model_comparison(
     for cutoff, test_blocks in groups.items():
         split = chronological_split(panel, cutoff)
         for model in models:
+            runtime = _runtime(model, settings)
             for input_name in inputs:
                 if input_name == "gmom8" and model != "ols":
                     continue
@@ -703,7 +704,7 @@ def run_model_comparison(
                     "model": model,
                     "input": input_name,
                     "cutoff": cutoff,
-                    "ft_device": settings.ft_device if model == "ft" else None,
+                    "ft_device": runtime["backend"]["ft_device"],
                     "features": list(frame.columns),
                     "grid": candidate_grid(model),
                     "validation_start": str(split.validation_start.date()),
@@ -723,7 +724,6 @@ def run_model_comparison(
                 )
                 fit_root = root / "fits" / variant / model / input_name / cutoff
                 forecast_root = root / "predictions" / variant / model / input_name
-                runtime = _runtime(model, settings)
                 siblings = [block for block in BLOCKS.values() if block.fit_cutoff == cutoff]
                 backend = _ensure_fit_runtime(fit_root, forecast_root, siblings, runtime)
                 print(f"{variant} {cutoff} {model} {input_name} ({settings.profile})", flush=True)

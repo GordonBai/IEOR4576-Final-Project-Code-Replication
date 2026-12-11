@@ -17,6 +17,18 @@ history,original,mean16 xgb - ols,7,,,delta_mse,-0.0004742792536951,-0.000970084
 history,original,mean16 xgb - ols,7,next_close,1.0,delta_net_sharpe,0.0323789095570542,-0.3273413840918665,0.3767276656774343,5984
 history,original,separate48 xgb - ols,7,,,delta_mse,-0.0007702954936392,-0.0012599979404195,-0.0002928052056342,312841
 history,original,separate48 xgb - ols,7,next_close,1.0,delta_net_sharpe,0.1002737481790741,-0.2976292088947549,0.5108958443093962,5984
+history,original,rf separate48 - ensemble16,7,,,delta_mse,6.975234122183778e-05,-0.0001017337321187,0.0002798155002231,312841
+history,original,rf separate48 - ensemble16,7,next_close,1.0,delta_net_sharpe,-0.0864025286860201,-0.2733953899873834,0.0789810508135137,5984
+history,original,ensemble16 rf - ols,7,,,delta_mse,-0.0003815021780299,-0.0008814559128784,0.000107421459065,312841
+history,original,ensemble16 rf - ols,7,next_close,1.0,delta_net_sharpe,-0.327414043452071,-0.5528037590547445,-0.0658162237158269,5984
+history,original,separate48 rf - ols,7,,,delta_mse,-0.0006795062047804,-0.0011258019062156,-0.0002132713136323,312841
+history,original,separate48 rf - ols,7,next_close,1.0,delta_net_sharpe,-0.3460696884320079,-0.5942640200124599,-0.0736900380774374,5984
+history,original,ft separate48 - ensemble16,7,,,delta_mse,0.0006248340943012,-0.000346562175516,0.0016194531801995,312841
+history,original,ft separate48 - ensemble16,7,next_close,1.0,delta_net_sharpe,-0.3413833802354233,-0.8571773491309904,0.2108899197440262,5984
+history,original,ensemble16 ft - ols,7,,,delta_mse,0.0004361609721498,-0.000145578974907,0.0009921371114026,312841
+history,original,ensemble16 ft - ols,7,next_close,1.0,delta_net_sharpe,-0.380662542807369,-0.6919104735418532,-0.0850142811791965,5984
+history,original,separate48 ft - ols,7,,,delta_mse,0.0006932386984787,-0.0001501400790141,0.0015034307844705,312841
+history,original,separate48 ft - ols,7,next_close,1.0,delta_net_sharpe,-0.6542990393367092,-1.1709374461186093,-0.1281312419705936,5984
 history,original,ols own8 next_close - close,7,clock contrast,1.0,delta_net_sharpe,-0.816587722129341,-1.2534853098408074,-0.420876412501606,5984
 history,original,ols gmom8 next_close - close,7,clock contrast,1.0,delta_net_sharpe,-0.7586760428744117,-1.1251345622619024,-0.4187264841816643,5984
 history,original,ols ensemble16 next_close - close,7,clock contrast,1.0,delta_net_sharpe,-0.947436866733172,-1.3807404907123912,-0.5610148616253565,5984

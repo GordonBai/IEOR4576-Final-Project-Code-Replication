@@ -65,6 +65,11 @@ def export_evidence():
         'variant == "original" and (metric == "delta_mse" or (metric == "delta_net_sharpe" and cost_bps == 1))'
     )
     save_frame(contrasts, DATA / "model_contrasts.csv")
+    reference = tables["portfolios"].query(
+        'variant == "original" and model == "ols" and inputs == "gmom8" '
+        'and rule == "sign" and block == "pooled"'
+    )
+    save_frame(reference, DATA / "gmom_clock.csv")
     base = tables["paired"].query(
         'variant=="original" and comparison=="ols separate48 - mean16" and metric=="delta_mse"'
     )
@@ -230,11 +235,14 @@ def export_summary(scores, primary, status, bounds, final):
         .reset_index()
     )
     expected = {"ols": 1, "rf": 3, "xgb": 3, "ft": 3}
+    recent = scores.query('stage == "holdout" and model == "xgb"')
     complete = (
         status["completed_seed_files"] == 100
         and status["stochastic_candidates_done"] == 360
         and len(available) == 8
         and all(t.seed_n == expected[t.model] for t in available.itertuples())
+        and recent.groupby("inputs").seed.nunique().to_dict()
+        == {"ensemble16": 3, "mean16": 3, "separate48": 3}
     )
     if final and not complete:
         raise RuntimeError(
@@ -281,19 +289,33 @@ def export_summary(scores, primary, status, bounds, final):
         paired = mid.pivot(index=["model", "seed"], columns="inputs", values=["mse", "net_sharpe"])
         lower = paired.mse.separate48 < paired.mse.ensemble16
         higher = paired.net_sharpe.separate48 > paired.net_sharpe.ensemble16
+        ft = paired.net_sharpe.loc["ft", "separate48"]
+        recent_sr = recent.groupby("inputs").net_sharpe.mean()
         progress_text = (
-            f"在 {len(paired)} 组相同模型、相同种子的比较中，48 维有 {lower.sum()} 组 MSE 更低，"
-            f"{higher.sum()} 组净 Sharpe 更高，{(lower & higher).sum()} 组两项同时改善。"
-            "各组使用同一段市场历史，计数只反映种子敏感性。"
+            f"相同模型、相同种子配对后，48 维的 MSE 在 {len(paired)} 组中有 {lower.sum()} 组更低，"
+            f"净 Sharpe 有 {higher.sum()} 组更高。所有配对共享同一段市场历史。"
+            f"FT-Transformer 的 48 维净 Sharpe 在三个种子下从 {ft.min():.3f} 到 {ft.max():.3f}，"
+            "对初始化很敏感。主种子下，三种非线性模型的宽度差异在 MSE 和净 Sharpe 上的配对区间都包含零。"
+            "\n\n"
+            f"2023–2025 年的一日 XGBoost 复核也显示对照选择会改变结论。原始集成 16 维、48 维、逐图均值 16 维"
+            f"的三种子平均净 Sharpe 分别为 {recent_sr.ensemble16:.3f}、{recent_sr.separate48:.3f}、"
+            f"{recent_sr.mean16:.3f}。三个种子的次序一致。仅凭 48 维超过逐图均值的结果，无法确认保留每个窗口一定更好。"
+            "\n\n"
             "提案历史网格共生成 100 份分段预测，三类随机模型完成了 360 次候选拟合和 90 次最终拟合。"
         )
     else:
         progress_text = "当前表格仅汇总已完成并核对的全时段实验。[查看实时拟合进度](../../results/extension/live/progress.json) · [已完成的分段结果](../../results/extension/live/completed_test_scores.csv)"
     review = f"""# 跨资产网络动量：窗口信息、成交时点与到期风险
 
-**把五个图窗口的系数放开，历史预测误差略有增加，2023–2025 年也未显示稳定收益。** 将训练目标移到成交后的五个交易日，验证期净 Sharpe 从 0.439 升至 0.601，差值的置信区间跨过零。仅用自身动量也能受益。进一步检查发现，少数停报合约足以改变策略排名。预留到期缓冲后，原始样本中的长期无报价敞口显著下降。
+**允许五个图窗口分别估计系数后，历史预测误差略有增加，2023–2025 年也未观察到稳定的误差下降。** 将训练目标移到成交后的五个交易日，验证期净 Sharpe 从 0.439 升至 0.601，差值的置信区间跨过零。仅用自身动量也能受益。进一步检查发现，少数停报合约足以改变策略排名。预留到期缓冲后，原始样本中的长期无报价敞口显著下降。
 
 [交互结果面板](dashboard.html) · [逐轮决策记录](ITERATIONS.md) · [打开验证期前的冻结记录](HOLDOUT_FREEZE.json) · [独立方法复核](FINAL_RESEARCH_REVIEW.md)
+
+## 从原论文到延迟成交
+
+Pu 等人在 2000–2022 年报告的 GMOM 年化 Sharpe 为 1.511，项目原复现值为 1.499，均按约 15% 年化波动率缩放。扩展账本使用相同的八个网络特征重新估计，在信号收盘成交、成本为零且使用组合波动率调整时得到 1.514。原始数据供应商、日历和求解器存在差异。[原论文表 1](https://arxiv.org/pdf/2308.11294#page=13) · [原复现记录](../REPLICATION_STATUS.md)
+
+在扩展账本中固定同一批预测，去掉组合层的波动率调整，可以单独比较成交时点和费用。延迟到下一次当地收盘后，零成本 Sharpe 从 1.437 降至 0.646。每交易一单位名义金额再收取 1 bp，延迟成交的净 Sharpe 降至 −0.293。同样费用下，延迟成交减信号收盘成交的差值为 −0.759，95% 区间为 [−1.125, −0.419]。这促使我们把训练目标移到能实际持有的收益区间。[GMOM 费用与成交对照](tables/gmom_clock.csv) · [时间差的配对区间](tables/model_contrasts.csv)
 
 ## 冻结的两个主要检验
 
@@ -306,6 +328,8 @@ def export_summary(scores, primary, status, bounds, final):
 ![两项配对检验与期末估值风险](figures/extension_evidence.png)
 
 **窗口效应。** 原集成先平均邻接矩阵，再归一化。新增的 16 维对照先对每张图归一化、传播，再平均。后者等价于在 48 维线性模型中要求五个窗口共享各特征的斜率。在冻结期，放开约束增加 MSE 0.000063；只用验证集选择的增量权重为零。在同一套求解器重启方式且相同资产日上，删除两组完全重复代理之后的嵌套增量变化也接近零。这里排除的是明确的重复映射。不同合约仍可能有高度相近的经济标的。同类对照沿用复现代码的类别，其中加拿大十年国债 CB、欧洲美元利率期货 FN 和日经指数 NK 均被归在 FX，因此该对照只能按该项目的类别口径解释。[成对合约族对照](tables/matched_family.csv)
+
+**交易信号的归因。** 同样将五日标签移到成交之后，只用自身动量的模型从 0.393 升至 0.628。网络模型相对它的额外改善为 −0.073，配对区间为 [−0.235, +0.111]。一日标签对应的额外改善为 +0.290，区间为 [+0.054, +0.573]。一日结果属于次要检验，区间没有针对多项比较做校正。[独立复核](FINAL_RESEARCH_REVIEW.md)
 
 ## 提案模型对比 · {ready}
 
@@ -334,7 +358,7 @@ def export_summary(scores, primary, status, bounds, final):
 |---|---:|---:|
 {chr(10).join(settlement_rows)}
 
-在原始验证样本上，到期过滤后，目标对齐的优势能经受规定范围内的共同终值变化。网络相对自身动量的差值仍可正可负。删除重复代理后，常规开仓的对齐差值范围已经为 [+0.059, +0.322]。这说明排名敏感性还依赖于合约构成。2026 年出现大范围停报，过滤后依然可能反转。上述情景假设不提供真实的成交概率或缺失期间的收益路径。数值容差为 0.00005。各行极值可能对应不同的价格组合。[计算原理](LEDGER.md) · [所有情景范围](tables/settlement_bounds.csv) · [可复算的逐合约冲击](tables/settlement_witnesses.csv)
+原始验证样本经过到期过滤后，目标对齐的优势能经受规定范围内的共同终值变化。把短暂停报也计入后，过滤后的期末未平仓总敞口仍为 NAV 的 21.10%。网络相对自身动量的差值仍可正可负。删除重复代理后，常规开仓的对齐差值范围已经为 [+0.059, +0.322]。这说明排名敏感性还依赖于合约构成。2026 年出现大范围停报，过滤后依然可能反转。上述情景假设不提供真实的成交概率或缺失期间的收益路径。数值容差为 0.00005。各行极值可能对应不同的价格组合。[计算原理](LEDGER.md) · [所有情景范围](tables/settlement_bounds.csv) · [可复算的逐合约冲击](tables/settlement_witnesses.csv)
 
 ## 与学术和业界结果的关系
 

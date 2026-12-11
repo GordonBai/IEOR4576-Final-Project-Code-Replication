@@ -152,6 +152,31 @@ def test_unmarked_partial_cache_is_left_untouched(tmp_path) -> None:
     assert not (fit / "runtime.json").exists()
 
 
+def test_auto_and_explicit_same_ft_device_reuse_one_prediction_signature(tmp_path, monkeypatch):
+    panel = _panel(pd.bdate_range("2022-11-01", "2023-01-06"))
+    runtime = {"backend": {"ft_device": "cpu"}, "backend_fingerprint": "test-cpu"}
+    monkeypatch.setattr(ext, "_runtime", lambda model, settings: runtime)
+    signatures = []
+
+    def ready(path, signature, backend):
+        signatures.append(signature)
+        return True
+
+    monkeypatch.setattr(ext, "_prediction_ready", ready)
+    for device in ("cpu", "auto"):
+        ext.run_model_comparison(
+            panel,
+            variant="original",
+            models=("ft",),
+            inputs=("ensemble16",),
+            blocks=("2023-2025",),
+            seeds=(7,),
+            settings=ext.FitSettings(ft_device=device),
+            root=tmp_path,
+        )
+    assert len(signatures) == 2 and signatures[0] == signatures[1]
+
+
 def test_verified_legacy_backend_still_rejects_conflicting_artifact_versions(tmp_path) -> None:
     _run_versioned_ols(tmp_path)
     fit = tmp_path / "fits/original/ols/mean16/2023-01-01"
