@@ -26,6 +26,29 @@ The optional portfolio-level 15% target estimates volatility from the raw ledger
 
 The cohort ledger submits a new sleeve at each signal close with \(1/H\) of the risk budget for a holding period of \(H\) local sessions. For a close \(q_0\) with a signal and delay one, the position fills at \(q_1\), holds fixed quantities, and earns the marks after \(q_1\) through \(q_{H+1}\), where it exits. For delay zero, the corresponding entry and exit are \(q_0\) and \(q_H\). The \(q_j\) are consecutive eligible local closes for that asset. Calendar gaps defer the fill or expiry. The ledger adds tranche P&L daily, nets simultaneous entries and expiries in each contract before computing trading costs, and tracks both net portfolio exposure and the separate sleeves' absolute exposure. The annualization and cost calculation keep the daily portfolio equity in the same units as the main ledger.
 
+## Shared terminal prices and paired performance
+
+This exploratory calculation asks whether a pair of strategies keeps its ordering under an explicitly bounded final revaluation. The roll-aware books fix all fills, fees and earlier daily marks. For each unliquidated underlying family, both books receive the same hypothetical return \(\delta_i\) since its last observed mark, with \(|\delta_i|\le b=0.10\). One run includes all open positions. A second run limits changes to positions with no quote for over 30 calendar days. Exact alias positions are added with their signs before the comparison. The published sensitivity range is conditional on a specified budget. The paired time-series confidence intervals answer a separate sampling question.
+
+For book \(j\) let \(a_{ji}=(1+g_{j,T})w_{ji,T}\) be its terminal weight in **beginning-of-day** NAV units. Only the final net return changes, by \(a_j^\top\delta\). The attainable change in the annualized arithmetic mean difference is bounded sharply by
+
+\[
+\pm b\,\frac{252}{T}\lVert a_L-a_R\rVert_1.
+\]
+
+The two limits follow by taking the signs of the differential exposures and their negatives. The smallest uniform percentage bound that can erase the observed mean gap is its absolute value divided by the coefficient of \(b\). The CSV leaves this radius empty when the differential loading is zero.
+
+For each book, let \(S,Q\) denote the sum and sum of squares of the first \(T-1\) daily net returns. Its annualized sample Sharpe as a function of the complete last net return \(x\) is
+
+\[
+F(x)=\sqrt{\frac{252(T-1)}{T}}\,
+\frac{S+x}{\sqrt{T(Q+x^2)-(S+x)^2}}.
+\]
+
+The feasible pairs of last returns form a translated sum of line segments in two dimensions. Sort the segment directions and walk the boundary. At each fixed right return, the left Sharpe reaches its extrema at a boundary point or the stationary value \(x=Q/S\), since its derivative has the sign of \(Q-Sx\). The implementation checks that extra chord when it intersects the polygon. Along each candidate segment, the two endpoint values and any marginal stationary point enclose each Sharpe. Bisect segments until the bound on further improvement is at most 0.00005 in Sharpe units. The saved endpoints correspond to feasible shared shocks. This is a numerical tolerance with ordinary floating-point arithmetic. A portfolio pair with no unresolved holdings gives a single value. [Geometric construction](https://doc.cgal.org/latest/Minkowski_sum_2/index.html) · [Implementation](../../src/network_momentum/extension_settlement.py) · [Independent checks](CODE_AUDIT.md)
+
+Prior research studies distortion in reported risk-adjusted performance under smoothed marks and uncertainty in portfolio selection. Here the strategy weights have already been chosen. The question concerns the ordering of two realized ledgers with incomplete settlements. Booking the entire hypothetical return on the final date also changes sample volatility. Intermediate data gaps, historically available expiry metadata and realized liquidation prices remain uncertain. Each comparison has its own optimizing shock vector. [Getmansky, Lo and Makarov](https://www.nber.org/system/files/working_papers/w9571/w9571.pdf#page=2) · [Goldfarb and Iyengar](https://pubsonline.informs.org/doi/10.1287/moor.28.1.1.14260)
+
 ## Reproducibility
 
 Run `PYTHONPATH=src python scripts/qa_extension_ledger.py` from the project directory. The QA files in `results/extension/qa/` compare historical recorded GMOM positions under the two fill calendars, two execution timings, and raw and portfolio-scaled implementations. They record the reported positions without forward returns, verify equality under a truncated simulation, verify no fills on blocked dates, and give asset-level evidence for outstanding book exposure after the historical forecast stream stops.

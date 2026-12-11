@@ -61,6 +61,14 @@ def verify_grid():
                 / f"{block}.parquet"
             )
             meta = json.loads(p.with_suffix(".json").read_text())
+            trained = json.loads((folder / f"seed_{seed}.json").read_text())
+            check(
+                trained["signature"] == meta["fit_signature"]
+                and trained["seed"] == seed
+                and (folder / f"seed_{seed}.joblib").stat().st_size > 0
+                and (folder / "runtime.json").is_file(),
+                f"Model checkpoint {p}",
+            )
             check(meta["forecast_sha256"] == digest(p), f"Prediction checksum {p}")
             check(
                 meta["training"]["last_realization"] < meta["validation"]["first_signal"],
@@ -139,6 +147,39 @@ def verify_graphs():
     return counts
 
 
+def verify_settlements():
+    bounds = pd.read_csv(REPORT / "tables" / "settlement_bounds.csv")
+    details = pd.read_csv(REPORT / "tables" / "settlement_witnesses.csv")
+    ids = ["stage", "variant", "comparison", "guard", "scope"]
+    check(len(bounds) == 48 and not bounds.duplicated(ids).any(), "Settlement coverage")
+    check(not details.duplicated([*ids, "family"]).any(), "Duplicate settlement shock")
+    endpoints = 0
+    for row in bounds.itertuples():
+        key = [getattr(row, k) for k in ids]
+        w = details.loc[details[ids].eq(key, axis="columns").all(axis=1)]
+        check(len(w) == row.families, f"Missing settlement family {key}")
+        root = ROOT / "maturity" / row.stage / row.variant
+        books = []
+        for label in row.comparison.split(" - "):
+            name, target = label.split("_")
+            folder = root / name / "h5" / target / ("guard" if row.guard else "ordinary")
+            ledger = pd.read_parquet(folder / "ledger.parquet")
+            books.append(ledger.gross_return - ledger.turnover * 1e-4)
+        daily = pd.concat(books, axis=1).to_numpy()
+        check(np.isfinite(daily).all(), f"Unpaired ledger dates {key}")
+        for side in ("min", "max"):
+            shock = w[f"shock_at_{side}"].to_numpy()
+            check((np.abs(shock) <= row.shock_limit + 1e-12).all(), f"Infeasible shock {key}")
+            adjusted = daily.copy()
+            adjusted[-1] += shock @ w[["left", "right"]].to_numpy()
+            sr = np.sqrt(252) * adjusted.mean(axis=0) / adjusted.std(axis=0, ddof=1)
+            np.testing.assert_allclose(
+                sr[0] - sr[1], getattr(row, f"sharpe_{side}"), rtol=0, atol=1e-10
+            )
+            endpoints += 1
+    return endpoints
+
+
 def verify_tables():
     checks = 0
     for stage in STAGES:
@@ -198,6 +239,7 @@ if __name__ == "__main__":
     checks["frozen_recent_fit_pairs"] = verify_recent()
     checks["graph_asset_days"] = verify_graphs()
     checks["verified_evaluation_segments"] = verify_tables()
+    checks["replayed_common_mark_endpoints"] = verify_settlements()
     for file in (
         "dashboard.html",
         "RESULTS.zh.md",

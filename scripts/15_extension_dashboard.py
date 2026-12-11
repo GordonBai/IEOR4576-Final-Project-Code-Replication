@@ -275,6 +275,15 @@ def paired_intervals(root):
                     yield dict(row, stage=stage, kind=kind)
 
 
+def settlement_bounds(root):
+    for stage in STAGES:
+        path = root / "maturity" / stage / "original" / "settlement_bounds.csv"
+        if path.exists():
+            frame = pd.read_csv(path).drop(columns=["mean_tie_radius", "variant"])
+            for row in records(frame):
+                yield dict(row, stage=stage, guard=bool(row["guard"]))
+
+
 def model_coverage(root):
     for run in sorted((root / "predictions").glob("*/*/*/seed_*")):
         variant, model, strategy, seed = run.parts[-4:]
@@ -303,6 +312,7 @@ def main():
         portfolios=portfolios,
         forecasts=list(published_forecasts(args.results)),
         intervals=list(paired_intervals(args.results)),
+        settlement=list(settlement_bounds(args.results)),
         runs=list(model_coverage(args.results)),
         dates=dates.values,
         stages=STAGES,

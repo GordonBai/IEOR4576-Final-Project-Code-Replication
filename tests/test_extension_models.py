@@ -4,6 +4,7 @@ import json
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from network_momentum import extension_models as ext
 
@@ -111,3 +112,64 @@ def test_two_recent_blocks_share_one_frozen_fit(tmp_path) -> None:
     pd.testing.assert_frame_equal(prediction, pd.read_parquet(damaged))
     repaired_metadata = json.loads((output / "2026.json").read_text())
     assert repaired_metadata["forecast_sha256"] == second["forecast_sha256"]
+
+
+def _run_versioned_ols(tmp_path) -> None:
+    dates = pd.bdate_range("2022-11-01", "2023-01-10")
+    ext.run_model_comparison(
+        _panel(dates),
+        variant="original",
+        models=("ols",),
+        inputs=("mean16",),
+        blocks=("2023-2025",),
+        root=tmp_path,
+    )
+
+
+def test_backend_change_cannot_reuse_or_relabel_a_complete_fit(tmp_path, monkeypatch) -> None:
+    _run_versioned_ols(tmp_path)
+    path = tmp_path / "predictions/original/ols/mean16/seed_7/2023-2025.json"
+    recorded = path.read_bytes()
+    installed_version = ext.version
+
+    def changed_version(package):
+        return "different" if package == "scikit-learn" else installed_version(package)
+
+    monkeypatch.setattr(ext, "version", changed_version)
+    with pytest.raises(RuntimeError, match="Learned-model backend changed"):
+        _run_versioned_ols(tmp_path)
+    assert path.read_bytes() == recorded
+
+
+def test_unmarked_partial_cache_is_left_untouched(tmp_path) -> None:
+    fit = tmp_path / "fits/original/ols/mean16/2023-01-01"
+    fit.mkdir(parents=True)
+    candidate = fit / "candidate_01.json"
+    candidate.write_text('{"signature":"legacy"}')
+    with pytest.raises(RuntimeError, match="Unversioned fit cache"):
+        _run_versioned_ols(tmp_path)
+    assert candidate.read_text() == '{"signature":"legacy"}'
+    assert not (fit / "runtime.json").exists()
+
+
+def test_verified_legacy_backend_still_rejects_conflicting_artifact_versions(tmp_path) -> None:
+    _run_versioned_ols(tmp_path)
+    fit = tmp_path / "fits/original/ols/mean16/2023-01-01"
+    forecasts = tmp_path / "predictions/original/ols/mean16"
+    path = forecasts / "seed_7/2023-2025.json"
+    record = json.loads(path.read_text())
+    del record["backend_fingerprint"]
+    (fit / "runtime.json").unlink()
+    ext._ensure_fit_runtime(
+        fit,
+        forecasts,
+        [ext.BLOCKS["2023-2025"]],
+        ext._runtime("ols", ext.FitSettings()),
+        legacy_provenance={"source": "known synthetic test run"},
+    )
+    path.write_text(json.dumps(record))
+    _run_versioned_ols(tmp_path)
+    record["runtime"]["versions"]["scikit-learn"] = "different"
+    path.write_text(json.dumps(record))
+    with pytest.raises(RuntimeError, match="lacks matching learned-model backend provenance"):
+        _run_versioned_ols(tmp_path)

@@ -100,6 +100,8 @@ completion and remaining fidelity boundaries, see
 
 ## Multi-scale and execution extension
 
+[Chinese research report](report/extension/RESULTS.zh.md) · [Offline performance dashboard](report/extension/dashboard.html) · [Independent research review](report/extension/FINAL_RESEARCH_REVIEW.md) · [Experiment history](report/extension/ITERATIONS.md)
+
 The extension compares three aggregation schemes on the same asset-date observations, rebuilds the graphs after removing shared-family proxies, tests the timing of executable targets and charges the actual changes of simulated futures exposure. The historical model grid covers 2000–2022. The frozen 2023–2025 validation and the 2026 coverage stress use pre-2023 fits. The complete run requires the locked local data and replication feature checkpoint described above.
 
 ```bash

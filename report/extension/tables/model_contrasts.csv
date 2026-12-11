@@ -1,0 +1,97 @@
+stage,variant,comparison,seed,execution,cost_bps,metric,estimate,lo95,hi95,n
+history,original,ols separate48 - mean16,7,,,delta_mse,0.0003250409237711,0.0002251598931058,0.0004508179514988,312841
+history,original,ols separate48 - mean16,7,next_close,1.0,delta_net_sharpe,-0.0824006657536444,-0.2081913717262416,0.0198770226551322,5984
+history,original,ols mean16 - ensemble16,7,,,delta_mse,4.2715444201151915e-05,-3.823781417407209e-06,8.974581956397361e-05,312841
+history,original,ols mean16 - ensemble16,7,next_close,1.0,delta_net_sharpe,0.0146537820475612,-0.049438316267778,0.1095531548606429,5984
+history,original,ols separate48 - ensemble16,7,,,delta_mse,0.0003677563679723,0.0002629700369951,0.0004962400338197,312841
+history,original,ols separate48 - ensemble16,7,next_close,1.0,delta_net_sharpe,-0.0677468837060831,-0.1874930638656884,0.0604301625540226,5984
+history,original,xgb separate48 - mean16,7,,,delta_mse,2.902468382717963e-05,-0.0001315795718139,0.000207669128471,312841
+history,original,xgb separate48 - mean16,7,next_close,1.0,delta_net_sharpe,-0.0145058271316245,-0.1960665289198813,0.1680985040369017,5984
+history,original,xgb mean16 - ensemble16,7,,,delta_mse,3.356456807674452e-05,-0.0001244368043245,0.0002030872213728,312841
+history,original,xgb mean16 - ensemble16,7,next_close,1.0,delta_net_sharpe,-0.0942630285547406,-0.2287364083704081,0.0548544639156748,5984
+history,original,xgb separate48 - ensemble16,7,,,delta_mse,6.258925190392419e-05,-0.0001197632289329,0.0002596416805888,312841
+history,original,xgb separate48 - ensemble16,7,next_close,1.0,delta_net_sharpe,-0.1087688556863651,-0.3068692561811059,0.1011619162711765,5984
+history,original,ensemble16 xgb - ols,7,,,delta_mse,-0.0004651283775707,-0.0009567278164248,2.5914894461612585e-05,312841
+history,original,ensemble16 xgb - ols,7,next_close,1.0,delta_net_sharpe,0.1412957201593561,-0.205007396226667,0.4876919114165686,5984
+history,original,mean16 xgb - ols,7,,,delta_mse,-0.0004742792536951,-0.0009700849920558,2.2550336376517243e-05,312841
+history,original,mean16 xgb - ols,7,next_close,1.0,delta_net_sharpe,0.0323789095570542,-0.3273413840918665,0.3767276656774343,5984
+history,original,separate48 xgb - ols,7,,,delta_mse,-0.0007702954936392,-0.0012599979404195,-0.0002928052056342,312841
+history,original,separate48 xgb - ols,7,next_close,1.0,delta_net_sharpe,0.1002737481790741,-0.2976292088947549,0.5108958443093962,5984
+history,original,ols own8 next_close - close,7,clock contrast,1.0,delta_net_sharpe,-0.816587722129341,-1.2534853098408074,-0.420876412501606,5984
+history,original,ols gmom8 next_close - close,7,clock contrast,1.0,delta_net_sharpe,-0.7586760428744117,-1.1251345622619024,-0.4187264841816643,5984
+history,original,ols ensemble16 next_close - close,7,clock contrast,1.0,delta_net_sharpe,-0.947436866733172,-1.3807404907123912,-0.5610148616253565,5984
+history,original,ols mean16 next_close - close,7,clock contrast,1.0,delta_net_sharpe,-0.9785569543538448,-1.4068564740818357,-0.5780469673955888,5984
+history,original,ols separate48 next_close - close,7,clock contrast,1.0,delta_net_sharpe,-0.8550454812897168,-1.2922656428761157,-0.4387837411978287,5984
+history,original,ols peer16 next_close - close,7,clock contrast,1.0,delta_net_sharpe,-1.431993903740449,-1.9289236924433033,-0.936044335743594,5984
+history,original,ols peer16 - own8,7,,,delta_mse,-0.001085675616302,-0.0017722625976015,-0.0004465388074179,312841
+history,original,ols peer16 - own8,7,next_close,1.0,delta_net_sharpe,-0.3543890624963413,-0.6671730726018829,-0.0555317036438162,5984
+history,original,ols mean16 - peer16,7,,,delta_mse,0.0013022809648539,0.00071009990082,0.0019154132699977,312841
+history,original,ols mean16 - peer16,7,next_close,1.0,delta_net_sharpe,0.384867640162773,0.1276828008681821,0.6775563705189063,5984
+history,original,ols mean16 - own8,7,,,delta_mse,0.0002166053485518,7.004245492128394e-05,0.0003639545960344,312841
+history,original,ols mean16 - own8,7,next_close,1.0,delta_net_sharpe,0.0304785776664316,-0.0944106377021629,0.174801839224978,5984
+history,original,vote - amplitude,7,next_close,1.0,delta_net_sharpe,-0.0270713751449257,-0.1244724706250357,0.0504379385362681,5984
+history,original,vote - sign,7,next_close,1.0,delta_net_sharpe,0.1705901255571106,0.0683393635172477,0.252171743461982,5984
+holdout,original,ols separate48 - mean16,7,,,delta_mse,6.265240545121599e-05,-9.115579934192502e-05,0.0002006636638345,40964
+holdout,original,ols separate48 - mean16,7,next_close,1.0,delta_net_sharpe,-0.0323037369972523,-0.3395088032255042,0.2428924658669224,781
+holdout,original,ols mean16 - ensemble16,7,,,delta_mse,9.176256519131093e-06,-4.992398717439092e-05,7.071937186035579e-05,40964
+holdout,original,ols mean16 - ensemble16,7,next_close,1.0,delta_net_sharpe,0.05509767622714,-0.1805274588911713,0.2766939722442961,781
+holdout,original,ols separate48 - ensemble16,7,,,delta_mse,7.182866197034705e-05,-7.60915325592177e-05,0.0002138950232454,40964
+holdout,original,ols separate48 - ensemble16,7,next_close,1.0,delta_net_sharpe,0.0227939392298877,-0.3172483136405799,0.305240666096527,781
+holdout,original,xgb separate48 - mean16,7,,,delta_mse,2.6956159408257376e-06,-0.0001012353983613,0.0001097362686218,40964
+holdout,original,xgb separate48 - mean16,7,next_close,1.0,delta_net_sharpe,0.2863059457446194,0.0169117238385965,0.5755788380397511,781
+holdout,original,xgb mean16 - ensemble16,7,,,delta_mse,-1.0363778255145648e-05,-0.0002047373192427,0.0001670040428188,40964
+holdout,original,xgb mean16 - ensemble16,7,next_close,1.0,delta_net_sharpe,-0.3968295338567483,-0.9105580190997208,0.016285456449627,781
+holdout,original,xgb separate48 - ensemble16,7,,,delta_mse,-7.668162314319917e-06,-0.0001614535949069,0.0001462457351505,40964
+holdout,original,xgb separate48 - ensemble16,7,next_close,1.0,delta_net_sharpe,-0.1105235881121289,-0.5521056705778014,0.2702421255623204,781
+holdout,original,ensemble16 xgb - ols,7,,,delta_mse,0.0001057948387563,-0.0004505210437087,0.0008837883498315,40964
+holdout,original,ensemble16 xgb - ols,7,next_close,1.0,delta_net_sharpe,0.8466146476859666,0.0365914697721579,1.7259475239686637,781
+holdout,original,mean16 xgb - ols,7,,,delta_mse,8.625480398210292e-05,-0.0003467115731801,0.0007055478578585,40964
+holdout,original,mean16 xgb - ols,7,next_close,1.0,delta_net_sharpe,0.3946874376020781,-0.3482599111628885,1.1318635092834728,781
+holdout,original,separate48 xgb - ols,7,,,delta_mse,2.629801447171268e-05,-0.0004215798802088,0.0006863236818333,40964
+holdout,original,separate48 xgb - ols,7,next_close,1.0,delta_net_sharpe,0.7132971203439499,-0.0080709470212187,1.446443154276667,781
+holdout,original,ols own8 next_close - close,7,clock contrast,1.0,delta_net_sharpe,-0.755048580243626,-2.018484297051239,0.191099756844216,781
+holdout,original,ols gmom8 next_close - close,7,clock contrast,1.0,delta_net_sharpe,-0.4093905360218884,-1.5558694627584364,0.4968904594177384,781
+holdout,original,ols ensemble16 next_close - close,7,clock contrast,1.0,delta_net_sharpe,-0.5985363053731116,-2.0134098654706047,0.5538552750438587,781
+holdout,original,ols mean16 next_close - close,7,clock contrast,1.0,delta_net_sharpe,-0.637313142615882,-1.9257728136248096,0.4173812387698487,781
+holdout,original,ols separate48 next_close - close,7,clock contrast,1.0,delta_net_sharpe,-0.2122487763027129,-1.5792679300687789,0.9223356624524388,781
+holdout,original,ols peer16 next_close - close,7,clock contrast,1.0,delta_net_sharpe,-2.8266322712167735,-4.273110364132227,-1.3960959151947845,781
+holdout,original,ols peer16 - own8,7,,,delta_mse,-0.0034286365550583,-0.0060921658996893,-0.0012373610292352,40964
+holdout,original,ols peer16 - own8,7,next_close,1.0,delta_net_sharpe,-0.7464288795260187,-1.5375333488956229,0.1166817595711991,781
+holdout,original,ols mean16 - peer16,7,,,delta_mse,0.0033449004461394,0.0012397575492285,0.005959758310817,40964
+holdout,original,ols mean16 - peer16,7,next_close,1.0,delta_net_sharpe,0.7316626647826869,-0.1777368540994975,1.4857165713094027,781
+holdout,original,ols mean16 - own8,7,,,delta_mse,-8.373610891887498e-05,-0.0002918911567343,0.0001235643014402,40964
+holdout,original,ols mean16 - own8,7,next_close,1.0,delta_net_sharpe,-0.0147662147433317,-0.3405053888142628,0.2132048522660055,781
+holdout,original,vote - amplitude,7,next_close,1.0,delta_net_sharpe,-0.1645430380920309,-0.3328874977044574,-0.0068258449515588,781
+holdout,original,vote - sign,7,next_close,1.0,delta_net_sharpe,-0.0304542314676282,-0.2435465272128865,0.1687368515964011,781
+coverage,original,ols separate48 - mean16,7,,,delta_mse,-0.0002602499052462,-0.0005220485343793,6.445790665371181e-05,6462
+coverage,original,ols separate48 - mean16,7,next_close,1.0,delta_net_sharpe,0.556056283172564,-0.157877594563722,1.0028868250567546,214
+coverage,original,ols mean16 - ensemble16,7,,,delta_mse,9.8484944887801e-05,-3.901190172049408e-05,0.0002011173059251,6462
+coverage,original,ols mean16 - ensemble16,7,next_close,1.0,delta_net_sharpe,-0.4122345649978278,-0.8231779190733617,0.002119977697381,214
+coverage,original,ols separate48 - ensemble16,7,,,delta_mse,-0.0001617649603584,-0.0004222764100752,0.0001316830785412,6462
+coverage,original,ols separate48 - ensemble16,7,next_close,1.0,delta_net_sharpe,0.1438217181747361,-0.4880230702179993,0.5053075676527441,214
+coverage,original,xgb separate48 - mean16,7,,,delta_mse,-9.762882761775634e-05,-0.0004762027653113,0.0003178626531261,6462
+coverage,original,xgb separate48 - mean16,7,next_close,1.0,delta_net_sharpe,-0.2611673244031387,-0.7320223598626611,0.324304759111747,214
+coverage,original,xgb mean16 - ensemble16,7,,,delta_mse,0.0003028968654074,-0.0002276870442158,0.000913320778066,6462
+coverage,original,xgb mean16 - ensemble16,7,next_close,1.0,delta_net_sharpe,-0.7389010277944221,-1.235482946154212,0.1520533099941494,214
+coverage,original,xgb separate48 - ensemble16,7,,,delta_mse,0.0002052680377896,-0.0001303107393031,0.0005601469156342,6462
+coverage,original,xgb separate48 - ensemble16,7,next_close,1.0,delta_net_sharpe,-1.0000683521975609,-1.49336278320272,0.0504404346152295,214
+coverage,original,ensemble16 xgb - ols,7,,,delta_mse,-0.0001102510046143,-0.0022588032985814,0.0012979752952474,6462
+coverage,original,ensemble16 xgb - ols,7,next_close,1.0,delta_net_sharpe,1.8036684352480488,0.2676662869414518,2.8768783522540247,214
+coverage,original,mean16 xgb - ols,7,,,delta_mse,9.41609159052392e-05,-0.0016602984327873,0.0012110832238997,6462
+coverage,original,mean16 xgb - ols,7,next_close,1.0,delta_net_sharpe,1.4770019724514545,0.4313114047429119,2.467870117036527,214
+coverage,original,separate48 xgb - ols,7,,,delta_mse,0.0002567819935336,-0.0017187600185791,0.0016075542922064,6462
+coverage,original,separate48 xgb - ols,7,next_close,1.0,delta_net_sharpe,0.6597783648757519,-0.1810139090070138,1.8908296385084171,214
+coverage,original,ols own8 next_close - close,7,clock contrast,1.0,delta_net_sharpe,-1.1963851610957466,-2.40919299935342,0.5044523851234846,214
+coverage,original,ols gmom8 next_close - close,7,clock contrast,1.0,delta_net_sharpe,-1.5308570469373013,-3.0660098568559033,0.0065945281851618,214
+coverage,original,ols ensemble16 next_close - close,7,clock contrast,1.0,delta_net_sharpe,-1.1360790688121725,-2.5666760939712443,0.4703162221934966,214
+coverage,original,ols mean16 next_close - close,7,clock contrast,1.0,delta_net_sharpe,-1.4892747166320264,-3.1156696306696183,0.3710956274272906,214
+coverage,original,ols separate48 next_close - close,7,clock contrast,1.0,delta_net_sharpe,-0.5665014090884706,-2.309470665370978,1.336717029901323,214
+coverage,original,ols peer16 next_close - close,7,clock contrast,1.0,delta_net_sharpe,-1.7943244151830708,-3.620079322786521,0.1626064952188072,214
+coverage,original,ols peer16 - own8,7,,,delta_mse,0.0006990683661236,-0.0024590524947208,0.0040593130427666,6462
+coverage,original,ols peer16 - own8,7,next_close,1.0,delta_net_sharpe,-0.4788173582771888,-2.0324416851911087,0.7858844906598547,214
+coverage,original,ols mean16 - peer16,7,,,delta_mse,-0.0007334499983782,-0.003590236048334,0.0020266290960154,6462
+coverage,original,ols mean16 - peer16,7,next_close,1.0,delta_net_sharpe,0.055486890788635,-1.1124318306768075,1.6146560715343603,214
+coverage,original,ols mean16 - own8,7,,,delta_mse,-3.4381632254573215e-05,-0.0006176508622404,0.0006153068957894,6462
+coverage,original,ols mean16 - own8,7,next_close,1.0,delta_net_sharpe,-0.4233304674885538,-1.0929622041011462,0.1454925941516394,214
+coverage,original,vote - amplitude,7,next_close,1.0,delta_net_sharpe,0.3270264399127311,-0.1423575778881409,0.8457749600021126,214
+coverage,original,vote - sign,7,next_close,1.0,delta_net_sharpe,0.2837389422440024,-0.1008508920528186,0.6143550876261813,214

@@ -61,6 +61,10 @@ def export_evidence():
         )
     scores = pd.concat(rows, ignore_index=True)
     save_frame(scores, DATA / "model_scores.csv")
+    contrasts = tables["paired"].query(
+        'variant == "original" and (metric == "delta_mse" or (metric == "delta_net_sharpe" and cost_bps == 1))'
+    )
+    save_frame(contrasts, DATA / "model_contrasts.csv")
     base = tables["paired"].query(
         'variant=="original" and comparison=="ols separate48 - mean16" and metric=="delta_mse"'
     )
@@ -104,7 +108,19 @@ def export_evidence():
     )
     save_frame(bench, DATA / "implementation.csv")
     status = json.loads((EXTENSION_DIR / "live/progress.json").read_text())
-    return scores, combined, guard, cash, bench, status
+    return scores, combined, guard, cash, status
+
+
+def export_settlement():
+    sources = [EXTENSION_DIR / "maturity" / s / v for s in STAGES for v in ("original", "dedup")]
+
+    def combine(name):
+        return pd.concat([pd.read_csv(folder / name) for folder in sources], ignore_index=True)
+
+    bounds = combine("settlement_bounds.csv")
+    save_frame(bounds, DATA / "settlement_bounds.csv")
+    save_frame(combine("settlement_witnesses.csv"), DATA / "settlement_witnesses.csv")
+    return bounds
 
 
 def research_figure(primary, guard, placebo):
@@ -202,7 +218,7 @@ def research_figure(primary, guard, placebo):
     plt.close(fig)
 
 
-def export_summary(scores, primary, guard, cash, bench, status, final):
+def export_summary(scores, primary, status, bounds, final):
     mid = scores.query('stage=="history" and inputs in ["ensemble16","separate48"]')
     available = (
         mid.groupby(["model", "inputs"])
@@ -210,8 +226,6 @@ def export_summary(scores, primary, guard, cash, bench, status, final):
             mse=("mse", "mean"),
             seed_n=("seed", "size"),
             sr=("net_sharpe", "mean"),
-            sr_min=("net_sharpe", "min"),
-            sr_max=("net_sharpe", "max"),
         )
         .reset_index()
     )
@@ -226,6 +240,20 @@ def export_summary(scores, primary, guard, cash, bench, status, final):
         raise RuntimeError(
             "Complete PDF comparison and portfolio ledgers before exporting the final report"
         )
+    settlement_rows = []
+    for stage, comparison, label in (
+        ("holdout", "mean16_fill - mean16_signal", "2023–2025，成交后目标减信号日目标"),
+        ("holdout", "mean16_fill - own8_fill", "2023–2025，网络加自身减仅用自身"),
+        ("coverage", "mean16_fill - mean16_signal", "2026 覆盖压力，成交后目标减信号日目标"),
+    ):
+        pair = bounds.query(
+            'variant == "original" and stage == @stage and scope == "all" and comparison == @comparison'
+        ).set_index("guard")
+        values = [label]
+        for guard in (False, True):
+            v = pair.loc[guard]
+            values.append(f"{v.sharpe_gap:+.3f} [{v.sharpe_min:+.3f}, {v.sharpe_max:+.3f}]")
+        settlement_rows.append("| " + " | ".join(values) + " |")
     model_lines = []
     for model in ("ols", "rf", "xgb", "ft"):
         part = available.loc[available.model == model].set_index("inputs")
@@ -249,9 +277,21 @@ def export_summary(scores, primary, guard, cash, bench, status, final):
             cells.append(f"{v.estimate:+.{digits}f} [{v.lo95:.{digits}f}, {v.hi95:.{digits}f}]")
         lines.append("| " + " | ".join([desc, *cells]) + " |")
     ready = "完整" if complete else "运行中"
+    if complete:
+        paired = mid.pivot(index=["model", "seed"], columns="inputs", values=["mse", "net_sharpe"])
+        lower = paired.mse.separate48 < paired.mse.ensemble16
+        higher = paired.net_sharpe.separate48 > paired.net_sharpe.ensemble16
+        progress_text = (
+            f"在 {len(paired)} 组相同模型、相同种子的比较中，48 维有 {lower.sum()} 组 MSE 更低，"
+            f"{higher.sum()} 组净 Sharpe 更高，{(lower & higher).sum()} 组两项同时改善。"
+            "各组使用同一段市场历史，计数只反映种子敏感性。"
+            "提案历史网格共生成 100 份分段预测，三类随机模型完成了 360 次候选拟合和 90 次最终拟合。"
+        )
+    else:
+        progress_text = "当前表格仅汇总已完成并核对的全时段实验。[查看实时拟合进度](../../results/extension/live/progress.json) · [已完成的分段结果](../../results/extension/live/completed_test_scores.csv)"
     review = f"""# 跨资产网络动量：窗口信息、成交时点与到期风险
 
-**48 维 OLS 在历史期的误差高于逐图均值 16 维 OLS，冻结验证期的差异没有明确方向。** 在 2023–2025 年，统一延迟成交、五个固定数量的持仓批次和 1 bp 单边调仓成本后，五日目标对齐的净 Sharpe 提高了 0.162，置信区间跨过零。自身动量也从同样的时点调整中受益。最清晰的工程改进出现在合约生命周期管理：预留到期缓冲后，曾经长期无法估值的持仓显著减少。
+**把五个图窗口的系数放开，历史预测误差略有增加，2023–2025 年也未显示稳定收益。** 将训练目标移到成交后的五个交易日，验证期净 Sharpe 从 0.439 升至 0.601，差值的置信区间跨过零。仅用自身动量也能受益。进一步检查发现，少数停报合约足以改变策略排名。预留到期缓冲后，原始样本中的长期无报价敞口显著下降。
 
 [交互结果面板](dashboard.html) · [逐轮决策记录](ITERATIONS.md) · [打开验证期前的冻结记录](HOLDOUT_FREEZE.json) · [独立方法复核](FINAL_RESEARCH_REVIEW.md)
 
@@ -269,24 +309,38 @@ def export_summary(scores, primary, guard, cash, bench, status, final):
 
 ## 提案模型对比 · {ready}
 
-同一 2000–2022 测试期、次本地收盘成交、调仓成本 1 bp。下表对随机模型的所有最终种子取平均；每个种子的 MSE、Sharpe、日换手、IC 和回撤在明细表中。此处原始集成 16 维与 48 维的差异包含归一化顺序的变化，单独识别窗口使用的是上表的逐图均值对照。
+2000–2022 年各模型采用同一批资产日、一日预测目标、下一个当地收盘成交和 1 bp 调仓成本。下表对随机模型的三个最终种子取平均。原始集成 16 维与 48 维的差异包含归一化顺序的变化。上表的逐图均值对照单独检验窗口系数的作用。
 
 | 预测器 | 种子数 | 原集成 16 维 MSE | 48 维 MSE | 原集成 16 维净 Sharpe | 48 维净 Sharpe |
 |---|---:|---:|---:|---:|---:|
 {chr(10).join(model_lines)}
 
-已落盘的历史核心预测为 {status["completed_seed_files"]}/100 份，三类随机模型验证拟合为 {status["stochastic_candidates_done"]}/360 次。每段先按日期训练和验证，标准化只使用训练资产日，跨界标签剔除。模型和预处理在测试段冻结，波动率与网络特征继续因果更新。[模型明细](tables/model_scores.csv)
+{progress_text}
+
+每段先按日期训练和验证，标准化只使用训练资产日，剔除跨界标签。模型和预处理在测试段冻结，波动率与网络特征继续使用截至信号日的信息更新。2023–2025 年和 2026 年使用同一套 2023 年前拟合的 OLS、XGBoost 做复核。[分种子模型明细](tables/model_scores.csv) · [主种子 7 的成对区间](tables/model_contrasts.csv)
 
 ## 从预测到可估值的期货持仓
 
 - **成交时钟。** 历史 mean16 在信号收盘与下一次本地收盘成交时，1 bp 净 Sharpe 分别为 0.564 和 −0.414，日换手均约为 1.52 倍 NAV。由此检验把标签从信号后的区间移动到可成交后的持有区间。五日目标移动一天后仍共享四个收益，主要检验的差异小于一日目标。每个对照都使用相同的信息截止、训练行、估值日和交易规则。
 - **简单基准。** 2023–2025 年，含双腿移仓及调仓成本时，五日网络模型净 Sharpe 为 0.549，自身特征版本为 0.578。同样数据与成交约定下，252 日趋势为 −0.090，21/63/252 日等权方向组合为 −0.634。实现按日波动调整仓位，故这里是可配对的研究基准。固定 bps 费用属于敏感性参数，缺少盘口、成交量参与率、资金规模及抵押品收益模型。[相同数据上的成本基准](tables/implementation.csv)
 - **估值缺口。** 2025 年末，五日网络模型仍持有相当于 NAV 49.32% 的无法平仓敞口。FN 对应的欧洲美元期货系列在 2023 年 6 月停止报价。对该仓位施加相同 +10% 的假设性终值变动，足以使含移仓成本的两组 Sharpe 排序逆转。这个变动为情景参数；实际未观测收益未知。日内也存在有价格记录但没有可接续收益的情形。[独立账本核对](CODE_AUDIT.md)
-- **到期约束。** 在已查看验证结果后增加的探索性规则，要求信号日的具名合约有足够合同剩余期限覆盖延迟成交、持有期和两个工作日缓冲。禁止开仓的份额留作现金。2023–2025 年过滤了 3,454/42,264 个决策，五日 fill 模型期末超过 30 天无报价的敞口从 NAV 的 30.11% 降到 0.85%；按日期、资产类别保持相同禁入数量的 20 组对照中位数为 30.47%。2026 年同一规则仍留下 59.73% 长期无报价敞口。规则使用静态供应商合同元数据并近似当地假期，无法解决数据源大范围中断。[到期约束](tables/maturity_guard.csv) · [等现金预算对照](tables/cash_matched_placebo.csv)
+- **到期约束。** 在已查看验证结果后增加的探索性规则，要求信号日的具名合约有足够合同剩余期限覆盖延迟成交、持有期和两个工作日缓冲。禁止开仓的份额留作现金。2023–2025 年过滤了 3,454/42,264 个决策，五日 fill 模型期末超过 30 天无报价的敞口从 NAV 的 30.11% 降到 0.85%；按日期、资产类别保持相同禁入数量的 20 组对照中位数为 30.47%。2026 年同一规则仍留下 59.73% 长期无报价敞口。供应商文件没有逐日元数据快照，实验假设合约最后交易日当时已知，并用工作日近似当地假期。遇到大范围行情中断，仍需其他报价或结算来源。[到期约束](tables/maturity_guard.csv) · [等现金预算对照](tables/cash_matched_placebo.csv)
+
+## 缺失的期末结算价能否改变排名
+
+这项探索性检验把每个未平仓合约族的最后一笔报价分别上调或下调，幅度限制在 ±10% 内。两个组合对同一标的使用同一个变动比例。保留此前的持仓和收费，所有变动都计入最后一个估值日。五日策略按照下一次当地收盘成交，调仓和移仓均按单边 1 bp 收费。下表给出原始样本的净 Sharpe 差，方括号是所有允许情景下的数值范围，统计抽样区间见第一张表。
+
+| 配对比较 | 常规开仓 | 加入到期过滤 |
+|---|---:|---:|
+{chr(10).join(settlement_rows)}
+
+在原始验证样本上，到期过滤后，目标对齐的优势能经受规定范围内的共同终值变化。网络相对自身动量的差值仍可正可负。删除重复代理后，常规开仓的对齐差值范围已经为 [+0.059, +0.322]。这说明排名敏感性还依赖于合约构成。2026 年出现大范围停报，过滤后依然可能反转。上述情景假设不提供真实的成交概率或缺失期间的收益路径。数值容差为 0.00005。各行极值可能对应不同的价格组合。[计算原理](LEDGER.md) · [所有情景范围](tables/settlement_bounds.csv) · [可复算的逐合约冲击](tables/settlement_witnesses.csv)
 
 ## 与学术和业界结果的关系
 
 Pu 等人报告的是四类期货的网络动量及单窗口稳健性。Li 和 Ferreira 已经使用延迟成交、多窗口图和按市场价差估计的成本。本项目增加的是同一面板上的嵌套窗口检验、合约别名对照及预测标签和持仓时钟的配对归因。Man AHL 对趋势速度及交易成本的研究基于其市场和资金规模。这里的结算价情景不能直接与机构实盘 Sharpe 排名。2026 年 Kurth 等人的研究把短周期趋势衰减与标准化最小报价单位联系起来；本项目未观测盘口队列及历史 tick 流动性，不能识别该机制。[Pu 等](https://arxiv.org/abs/2308.11294) · [Li 和 Ferreira](https://arxiv.org/html/2501.07135v1) · [Man AHL](https://www.man.com/insights/need-for-speed-trend-following) · [Kurth 等的预印本](https://arxiv.org/abs/2607.01550)
+
+已有研究讨论估值平滑对 Sharpe 的影响，以及在参数不确定时如何选择组合。本研究固定已经形成的两套期货持仓，计算共同缺失结算价对排名的影响，再通过等现金占用对照检验到期过滤的作用。这让数据缺口对论文结论的影响可以量化。[Getmansky 等](https://www.nber.org/system/files/working_papers/w9571/w9571.pdf#page=2) · [Goldfarb 与 Iyengar](https://pubsonline.informs.org/doi/10.1287/moor.28.1.1.14260)
 
 ## 重跑与证据
 
@@ -300,6 +354,6 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--final", action="store_true", help="Require the entire committed model grid")
     a = p.parse_args()
-    evidence = export_evidence()
-    research_figure(evidence[1], evidence[2], evidence[3])
-    export_summary(*evidence, a.final)
+    scores, primary, guard, cash, status = export_evidence()
+    research_figure(primary, guard, cash)
+    export_summary(scores, primary, status, export_settlement(), a.final)

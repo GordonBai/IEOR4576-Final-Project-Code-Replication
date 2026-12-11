@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import json
+import os
+import platform
 from dataclasses import asdict, dataclass
+from functools import partial
 from hashlib import sha256
 from importlib.metadata import version
 from itertools import product
-import json
-import os
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from time import monotonic
@@ -365,19 +367,26 @@ def _mse(actual: np.ndarray, predicted: np.ndarray) -> float:
     return mse
 
 
-def _atomic_write(path: Path, writer: Any) -> None:
+def _atomic_write(path: Path, writer: Any, *, exclusive: bool = False) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(dir=path.parent, prefix=f".{path.name}.", delete=False) as handle:
         temporary = Path(handle.name)
     try:
         writer(temporary)
-        os.replace(temporary, path)
+        if exclusive:
+            os.link(temporary, path)
+        else:
+            os.replace(temporary, path)
     finally:
         temporary.unlink(missing_ok=True)
 
 
-def _write_json(path: Path, payload: dict[str, Any]) -> None:
-    _atomic_write(path, lambda temp: temp.write_text(json.dumps(payload, indent=2) + "\n"))
+def _write_json(path: Path, payload: dict[str, Any], *, exclusive: bool = False) -> None:
+    _atomic_write(
+        path,
+        lambda temp: temp.write_text(json.dumps(payload, indent=2) + "\n"),
+        exclusive=exclusive,
+    )
 
 
 def _checksum(path: Path) -> str:
@@ -388,18 +397,23 @@ def _checksum(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _read_matching(path: Path, signature: str) -> dict[str, Any] | None:
+def _read_matching(
+    path: Path,
+    signature: str,
+    backend: dict[str, Any],
+) -> dict[str, Any] | None:
     if path.exists():
         payload = json.loads(path.read_text())
+        _assert_artifact_runtime(path, payload, backend)
         if payload.get("signature") == signature:
             return payload
     return None
 
 
-def _prediction_ready(path: Path, signature: str) -> bool:
+def _prediction_ready(path: Path, signature: str, backend: dict[str, Any]) -> bool:
     if not path.exists():
         return False
-    metadata = _read_matching(path.with_suffix(".json"), signature)
+    metadata = _read_matching(path.with_suffix(".json"), signature, backend)
     if metadata is None:
         return False
     if "forecast_sha256" in metadata:
@@ -418,15 +432,94 @@ def _prediction_ready(path: Path, signature: str) -> bool:
 
 
 def _runtime(model: str, settings: FitSettings) -> dict[str, Any]:
-    packages = ["numpy", "pandas", "scikit-learn", "pyarrow"]
+    packages = ["numpy", "pandas", "scipy", "scikit-learn", "joblib"]
     if model == "xgb":
         packages.append("xgboost")
+    device = None
     if model == "ft":
+        from .extension_transformer import _device
+
         packages.append("torch")
-    return {
+        device = str(_device(settings.ft_device))
+    backend = {
+        "python": platform.python_version(),
+        "system": platform.system(),
+        "machine": platform.machine(),
+        "ft_device": device,
         "versions": {package: version(package) for package in packages},
+    }
+    return {
+        "backend": backend,
+        "backend_fingerprint": sha256(json.dumps(backend, sort_keys=True).encode()).hexdigest(),
+        "versions": {**backend["versions"], "pyarrow": version("pyarrow")},
         "settings": asdict(settings),
     }
+
+
+def _ensure_fit_runtime(
+    fit_root: Path,
+    forecast_root: Path,
+    blocks: list[TestBlock],
+    runtime: dict[str, Any],
+    *,
+    legacy_provenance: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Pin the learned-model backend before checking or publishing resumable artifacts."""
+    marker = fit_root / "runtime.json"
+    if not marker.exists():
+        existing_fit = any(fit_root.glob("candidate_*.json")) or any(fit_root.glob("seed_*.*"))
+        existing_fit = existing_fit or (fit_root / "selection.json").exists()
+        existing_forecasts = any(
+            next(forecast_root.glob(f"seed_*/{block.name}.*"), None) is not None for block in blocks
+        )
+        if (existing_fit or existing_forecasts) and legacy_provenance is None:
+            raise RuntimeError(
+                f"Unversioned fit cache at {fit_root}. Supply verified legacy provenance "
+                "or use a fresh --root to avoid adopting a cache from an unknown backend."
+            )
+        try:
+            _write_json(
+                marker,
+                {
+                    "backend": runtime["backend"],
+                    "backend_fingerprint": runtime["backend_fingerprint"],
+                    "legacy_provenance": legacy_provenance,
+                },
+                exclusive=True,
+            )
+        except FileExistsError:
+            pass  # A concurrent job registered this scope first.
+    saved = json.loads(marker.read_text())
+    if (
+        saved["backend_fingerprint"] != runtime["backend_fingerprint"]
+        or saved["backend"] != runtime["backend"]
+    ):
+        raise RuntimeError(
+            f"Learned-model backend changed for {fit_root}. "
+            f"Recorded {saved['backend']}; current {runtime['backend']}. "
+            "Use a fresh --root to fit with the current versions."
+        )
+    return saved
+
+
+def _assert_artifact_runtime(
+    path: Path,
+    payload: dict[str, Any],
+    backend: dict[str, Any],
+) -> None:
+    actual = payload.get("backend_fingerprint")
+    if actual == backend["backend_fingerprint"]:
+        return
+    if actual is None and backend.get("legacy_provenance") is not None:
+        # Some verified legacy sidecars already contain partial package provenance.
+        versions = payload.get("runtime", {}).get("versions", {})
+        expected = backend["backend"]["versions"]
+        if all(versions[name] == expected[name] for name in versions.keys() & expected.keys()):
+            return
+    raise RuntimeError(
+        f"Cached artifact at {path} lacks matching learned-model backend provenance. "
+        "Use a fresh --root to keep the two fit environments separate."
+    )
 
 
 def _array_digest(digest: Any, values: np.ndarray) -> None:
@@ -467,6 +560,7 @@ def _select_parameters(
     settings: FitSettings,
     cache: Path,
     signature: str,
+    backend: dict[str, Any],
 ) -> dict[str, Any]:
     grid = candidate_grid(model)
     if settings.profile == "smoke":
@@ -476,7 +570,7 @@ def _select_parameters(
     scores = []
     for number, parameters in enumerate(grid, 1):
         key = cache / f"candidate_{number:02d}.json"
-        result = _read_matching(key, signature)
+        result = _read_matching(key, signature, backend)
         if result is None:
             started = monotonic()
             fitted = fit_predictor(
@@ -490,6 +584,7 @@ def _select_parameters(
             )
             result = {
                 "signature": signature,
+                "backend_fingerprint": backend["backend_fingerprint"],
                 "candidate": number,
                 "parameters": parameters,
                 "validation_mse": _mse(valid_y, fitted.predict(valid_x)),
@@ -508,6 +603,7 @@ def _select_parameters(
         cache / "selection.json",
         {
             "signature": signature,
+            "backend_fingerprint": backend["backend_fingerprint"],
             "search_seed": SEARCH_SEED,
             "selected": selected,
             "candidates": scores,
@@ -525,11 +621,12 @@ def _final_predictor(
     selected: dict[str, Any],
     seed: int,
     settings: FitSettings,
+    backend: dict[str, Any],
 ) -> tuple[FittedPredictor, float]:
     from joblib import dump, load
 
     metadata = artifact.with_suffix(".json")
-    cached = _read_matching(metadata, signature)
+    cached = _read_matching(metadata, signature, backend)
     if cached is not None and artifact.exists():
         estimator, scaler, duration = load(artifact)
         if model == "ft":
@@ -557,7 +654,15 @@ def _final_predictor(
     if model == "ft":
         estimator = {name: value.detach().cpu() for name, value in estimator.state_dict().items()}
     _atomic_write(artifact, lambda temp: dump((estimator, fitted.scaler, fitted.duration), temp))
-    _write_json(metadata, {"signature": signature, "fit_seconds": elapsed, "seed": seed})
+    _write_json(
+        metadata,
+        {
+            "signature": signature,
+            "backend_fingerprint": backend["backend_fingerprint"],
+            "fit_seconds": elapsed,
+            "seed": seed,
+        },
+    )
     return fitted, elapsed
 
 
@@ -617,7 +722,10 @@ def run_model_comparison(
                     ),
                 )
                 fit_root = root / "fits" / variant / model / input_name / cutoff
+                forecast_root = root / "predictions" / variant / model / input_name
                 runtime = _runtime(model, settings)
+                siblings = [block for block in BLOCKS.values() if block.fit_cutoff == cutoff]
+                backend = _ensure_fit_runtime(fit_root, forecast_root, siblings, runtime)
                 print(f"{variant} {cutoff} {model} {input_name} ({settings.profile})", flush=True)
                 selected = None
                 for seed in (SEARCH_SEED,) if model == "ols" else seeds:
@@ -626,22 +734,14 @@ def run_model_comparison(
                         rows = test_rows(panel, block)
                         if rows.size == 0:
                             raise ValueError(f"no common features for {variant} block {block.name}")
-                        destination = (
-                            root
-                            / "predictions"
-                            / variant
-                            / model
-                            / input_name
-                            / f"seed_{seed}"
-                            / f"{block.name}.parquet"
-                        )
+                        destination = forecast_root / f"seed_{seed}" / f"{block.name}.parquet"
                         signature = _rows_signature(
                             features,
                             frame.index,
                             rows,
                             {"fit": fit_signature, "block": asdict(block), "seed": seed},
                         )
-                        if _prediction_ready(destination, signature):
+                        if _prediction_ready(destination, signature, backend):
                             continue
                         pending.append((block, rows, destination, signature))
                     if not pending:
@@ -656,6 +756,7 @@ def run_model_comparison(
                             settings,
                             fit_root,
                             fit_signature,
+                            backend,
                         )
                     final_signature = f"{fit_signature}.{seed}"
                     fitted, elapsed = _final_predictor(
@@ -667,6 +768,7 @@ def run_model_comparison(
                         selected,
                         seed,
                         settings,
+                        backend,
                     )
                     for block, rows, destination, signature in pending:
                         forecasts = fitted.predict(features[rows])
@@ -675,14 +777,13 @@ def run_model_comparison(
                                 f"non-finite forecasts for {variant} {model} {block.name}"
                             )
                         prediction = pd.DataFrame({"forecast": forecasts}, index=frame.index[rows])
-                        _atomic_write(
-                            destination, lambda temp: prediction.to_parquet(temp, engine="pyarrow")
-                        )
+                        _atomic_write(destination, partial(prediction.to_parquet, engine="pyarrow"))
                         _write_json(
                             destination.with_suffix(".json"),
                             {
                                 "signature": signature,
                                 "fit_signature": final_signature,
+                                "backend_fingerprint": backend["backend_fingerprint"],
                                 "fit_context": fit_context,
                                 "block": asdict(block),
                                 "seed": seed,

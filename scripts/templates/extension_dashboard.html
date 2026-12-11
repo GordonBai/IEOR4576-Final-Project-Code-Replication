@@ -11,11 +11,28 @@
 @media(max-width:880px){.control-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.charts,.data-grid{grid-template-columns:1fr}.chart{height:246px}}
 @media(max-width:530px){.hero-inner{padding-block:17px 24px}.topline{flex-wrap:wrap;gap:9px}.topline nav{gap:15px}.section-top,.section-title{align-items:flex-start;flex-direction:column;gap:9px}.control-grid,.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.choice-grid{grid-template-columns:1fr}.metric{padding:11px 12px}.chart{height:222px}main{padding-top:17px}section{margin-bottom:19px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.settlement-intro{margin-top:8px;max-width:82ch;color:var(--muted);font-size:13px}
+.settlement-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:17px 0 13px}
+.settlement-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:9px}
+.settlement-result{padding:13px 15px;background:var(--wash);border:1px solid var(--line);border-radius:7px;min-width:0}
+.settlement-result h3{font-size:14px}.settlement-result p{color:var(--muted);font-size:12px}
+.settlement-value{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-top:3px}
+.settlement-range{color:var(--ink);font-size:21px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.settlement-track{position:relative;height:18px;margin-top:10px}
+.settlement-track::before{content:"";position:absolute;inset:8px 0 auto;height:2px;background:#c3cfca}
+.settlement-zero,.settlement-bar,.settlement-mark{position:absolute;top:0;left:var(--offset)}
+.settlement-zero{height:18px;border-left:1px dashed #536367}
+.settlement-bar{top:6px;min-width:2px;width:var(--length);height:6px;background:var(--teal);border-radius:4px}
+.settlement-bar.crosses{background:var(--orange)}
+.settlement-mark{top:4px;width:10px;height:10px;background:var(--ink);border:2px solid #fff;border-radius:50%;transform:translateX(-50%)}
+.settlement-note{margin-top:10px}.settlement-access{margin:8px 3px 0;color:var(--teal);font-size:12px}
+@media(max-width:760px){.settlement-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:530px){.settlement-results{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <header><div class="hero-inner">
-<div class="topline"><span class="brand">IEOR 4576 · 研究复现与扩展</span><nav aria-label="章节"><a href="#performance">组合表现</a><a href="#evidence">指标与区间</a><a href="#methods">数据口径</a></nav></div>
+<div class="topline"><span class="brand">IEOR 4576 · 研究复现与扩展</span><nav aria-label="章节"><a href="#performance">组合表现</a><a href="#evidence">指标与区间</a><a id="settlement-nav" href="#settlement" hidden>共同终值情景</a><a href="#methods">数据口径</a></nav></div>
 <h1>跨市场网络动量</h1>
 <p class="hero-copy">样本外绩效 · 在同一期间、资产口径与费率下比较两组策略</p>
 </div></header>
@@ -37,6 +54,7 @@
 <article class="chart-card panel"><div class="chart-title"><h3 id="title-1"></h3><p id="unit-1"></p></div><div class="chart-wrap"><canvas class="chart" tabindex="0" id="chart-1" aria-describedby="chart-note"></canvas><div class="tooltip" id="tooltip-1" hidden></div></div></article>
 </div>
 <p class="chart-note" id="chart-note"></p>
+<p id="settlement-access" class="settlement-access" hidden><a href="#settlement">查看未平仓敞口的共同终值情景</a></p>
 </section>
 <section id="evidence" aria-labelledby="evidence-title">
 <div class="section-title"><h2 id="evidence-title">指标与区间</h2></div>
@@ -45,6 +63,22 @@
 <article class="panel detail"><h3>预测样本与误差</h3><div class="tablescroll" id="forecast-table"></div></article>
 </div>
 <article class="panel ci"><h3>配对差异 · 95% 区间</h3><div id="intervals"></div></article>
+</section>
+<section id="settlement" aria-labelledby="settlement-title" hidden>
+<div class="section-title"><h2 id="settlement-title">共同终值情景</h2></div>
+<div class="panel detail">
+<p>原始资产口径 · 五批固定持仓，预测与持有均为 5 个本地交易时段 · 次本地收盘 · 单边 1 bp，计策略换手及移仓</p>
+<p class="settlement-intro">情景设定于样本揭示后。对每个纳入的期末未平仓合约族，两个组合共用同一个 −10% 至 +10% 的终值冲击，且只调整最后一个结算日的收益。这里的差值范围由假设终值决定。上方的置信区间量化抽样不确定性，实际期末回报需待结算值观测后才能确定。</p>
+<div class="settlement-controls">
+<label>样本期间<select id="settlement-period"></select></label>
+<label>建仓规则<select id="settlement-guard"><option value="false">常规建仓</option><option value="true">到期过滤</option></select></label>
+<label>冲击范围<select id="settlement-scope"><option value="all">所有期末未平仓</option><option value="over_30d">仅超过 30 天无报价</option></select></label>
+<label>对照策略<select id="settlement-comparison"><option value="mean16_fill - mean16_signal">mean16 · 信号对齐</option><option value="mean16_fill - own8_fill">own8 · 成交对齐</option></select></label>
+</div>
+<p class="small" id="settlement-status" aria-live="polite"></p>
+<div class="settlement-results" id="settlement-results"></div>
+<p class="small settlement-note" id="settlement-note"></p>
+</div>
 </section>
 <section id="methods" aria-labelledby="methods-title"><div class="section-title"><h2 id="methods-title">数据口径</h2></div>
 <details class="panel method"><summary>执行、费用与盯市定义</summary>
@@ -57,7 +91,7 @@
 <details class="panel method"><summary>资产口径与试验输出覆盖</summary>
 <p>原始口径为锁定的 64 个市场家族。去重口径合并共享底层标签的家族。匹配原始口径采用与去重试验一致的数据来源；若要做严格匹配差异，应使用专门的匹配样本表。每天参加预测、成交与盯市的资产数随报价而变。</p>
 <p id="coverage-intro"></p><div class="tablescroll coverage-table" id="coverage-table"></div>
-<p>基准账簿与预测来自 <code>results/extension/evaluation/</code>，延迟结果来自 <code>latency/</code>，换月结果来自 <code>implementation/</code>，配对区间来自 <code>tables/</code>。三段绩效各从单位净值起算。历史分段持续持仓，合并区间覆盖 2000–2022 年。</p>
+<p>基准账簿与预测来自 <code>results/extension/evaluation/</code>，延迟结果来自 <code>latency/</code>，换月结果来自 <code>implementation/</code>，配对区间来自 <code>tables/</code>，共同终值情景来自 <code>maturity/&lt;期间&gt;/original/settlement_bounds.csv</code>。三段绩效各从单位净值起算。历史分段持续持仓，合并区间覆盖 2000–2022 年。</p>
 </details>
 </section>
 <div class="footer"><a href="LEDGER.md">执行账簿说明</a><a href="HOLDOUT_FREEZE.json">冻结规格存档</a><a href="ITERATIONS.md">研究迭代记录</a></div>
@@ -255,6 +289,57 @@ function showIntervals() {
     addNote("intervals","采用 20 个交易日的配对移动块自助法。误差观测数按资产 × 日期标签计，组合差异按结算日计。",true);
   } else addNote("intervals", state.kind === "implementation" ? "换月执行表无配对区间。" : "当前策略组合、执行或费率暂无已发布的配对区间。");
 }
+function settlementCard(model, measure, name, multiplier, scale) {
+  const minimum=model[`${measure}_min`], maximum=model[`${measure}_max`];
+  const gap=model[`${measure}_gap`], crosses=minimum<0 && maximum>0;
+  const position=value=>50+50*value/scale;
+  const card=document.createElement("article"); card.className="settlement-result";
+  const title=document.createElement("h3"); title.textContent=name;
+  const value=document.createElement("p"); value.className="settlement-value";
+  const interval=document.createElement("strong"); interval.className="settlement-range";
+  interval.textContent=`[${format(minimum*multiplier,3)}, ${format(maximum*multiplier,3)}]`;
+  value.append(interval,crosses ? "范围跨过零" : "范围未跨过零");
+  const baseline=document.createElement("p"); baseline.textContent=`未施加冲击时 ${format(gap*multiplier,3)}`;
+  const track=document.createElement("div"); track.className="settlement-track"; track.setAttribute("aria-hidden","true");
+  const zero=document.createElement("i"); zero.className="settlement-zero";zero.style.setProperty("--offset","50%");
+  const bar=document.createElement("i"); bar.className="settlement-bar";bar.classList.toggle("crosses",crosses);
+  bar.style.setProperty("--offset",`${position(minimum)}%`);
+  bar.style.setProperty("--length",`${position(maximum)-position(minimum)}%`);
+  const marker=document.createElement("i"); marker.className="settlement-mark";
+  marker.style.setProperty("--offset",`${position(gap)}%`);
+  track.append(zero,bar,marker);card.append(title,value,baseline,track);
+  return card;
+}
+function showSettlement() {
+  if (!data.settlement.length) return;
+  $("settlement-period").value=state.stage;
+  const scenarios=data.settlement.filter(row=>row.stage===state.stage);
+  const selected=scenarios.find(row=>String(row.guard)===$("settlement-guard").value &&
+    row.scope===$("settlement-scope").value && row.comparison===$("settlement-comparison").value);
+  $("settlement-results").replaceChildren(); $("settlement-note").textContent="";
+  if (!selected) {
+    $("settlement-status").textContent="当前情景暂无已发布结果。";
+    return;
+  }
+  const control=$("settlement-comparison").selectedOptions[0].text;
+  $("settlement-status").textContent=`差值为 mean16 · 成交对齐 减 ${control}。纳入冲击的合约族为 ${integer(selected.families)} 个。`;
+  for (const [measure,name,multiplier] of [["mean","净年均收益差 · 百分点",100],["sharpe","净 Sharpe 差",1]]) {
+    const scale=Math.max(1e-6,...scenarios.flatMap(row=>[Math.abs(row[`${measure}_min`]),Math.abs(row[`${measure}_max`])]))*1.06;
+    $("settlement-results").append(settlementCard(selected,measure,name,multiplier,scale));
+  }
+  const guard=selected.guard ? "到期过滤要求计划最后交易日严格晚于信号日后第 8 个工作日。计划日期不明时保留现金。" : "";
+  $("settlement-note").textContent=`虚线为零，圆点为零冲击下的账面差值。每个指标在同一样本期间使用相同刻度。${guard}`;
+}
+function prepareSettlement() {
+  if (!data.settlement.length) return;
+  $("settlement").hidden=false; $("settlement-nav").hidden=false;
+  const select=$("settlement-period");
+  for (const stage of Object.keys(periods)) {
+    if (data.portfolios.some(row=>row.stage===stage)) select.add(opt(stage,periods[stage]));
+  }
+  select.onchange=()=>{state.stage=select.value;update();};
+  for (const name of ["guard","scope","comparison"]) $("settlement-"+name).onchange=showSettlement;
+}
 function showCoverage() {
   const candidates = data.runs.filter(run => run.variant === state.variant);
   const evaluated = data.forecasts.filter(run => run.stage===state.stage && run.variant===state.variant && run.kind==="base");
@@ -425,6 +510,7 @@ function displayChart() {
   const text=state.view==="returns" ? "费用按选择的费率扣除。回撤从每日高水位计算。" : "敞口按日终绝对权重计。未盯市仓位的实际损益无法从这些结算数据观测。";
   const status=["图表按日结算。","历史图表按每周及每月最后结算日采样。","历史图表按每月最后结算日采样。"][resolution];
   $("chart-note").textContent=axisDates.length ? `${status}${text}${one&&!both?"仅一组规格有嵌入曲线。":""}${missingMarks?"部分早期账簿缺少日终未盯市字段。":""}` : "";
+  $("settlement-access").hidden=state.view!=="exposure" || !data.settlement.some(row=>row.stage===state.stage);
   $("legend").replaceChildren();
   current.forEach((row,i) => {
     if (!activeSeries[i]) return;
@@ -444,7 +530,7 @@ function update() {
   const range = dates == null ? "" : ` · ${data.dates[dates][0]} 至 ${data.dates[dates].at(-1)}`;
   $("scope").textContent=`${mode} · ${state.kind==="implementation" && state.roll ? "计增量换月" : "计策略换手"} · 单边 ${state.cost} bp${range}`;
   $("stress").hidden=state.stage!=="coverage";
-  showMetrics();showIntervals();showCoverage();displayChart();
+  showMetrics();showIntervals();showSettlement();showCoverage();displayChart();
 }
 async function load() {
   const chars=atob($("embedded").textContent.trim());
@@ -453,7 +539,7 @@ async function load() {
   data=await new Response(stream).json();
   $("load-status").hidden=true; $("dashboard").hidden=false;
   document.querySelectorAll("#views button").forEach(button=>button.onclick=()=>{state.view=button.dataset.view;displayChart();});
-  interact();update();
+  prepareSettlement();interact();update();
 }
 load().catch(error=>{
   console.error(error);

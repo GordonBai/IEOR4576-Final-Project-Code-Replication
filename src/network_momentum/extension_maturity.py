@@ -10,6 +10,7 @@ from .extension_cohorts import evaluate_cohorts
 from .extension_evaluation import STAGES, portfolio_summary, price_inputs
 from .extension_implementation import active_rolls, roll_ledger
 from .extension_ledger import prepare_ledger_market
+from .extension_settlement import settlement_scenarios
 from .paths import EXTENSION_DIR, INTERIM_DATA_DIR, PROCESSED_DATA_DIR
 
 
@@ -125,4 +126,16 @@ def run_maturity(variant, stage):
                             )
                         )
     save_frame(pd.DataFrame(rows), root / "summary.csv")
-    save_frame(pd.DataFrame(terminals), root / "terminal_positions.csv")
+    columns = [
+        "stage",
+        "variant",
+        "inputs",
+        "horizon",
+        "target",
+        "guard",
+        "asset",
+        "end_weight",
+        "last_quote_age_days",
+    ]
+    save_frame(pd.DataFrame(terminals, columns=columns), root / "terminal_positions.csv")
+    settlement_scenarios(root, stage, variant)
