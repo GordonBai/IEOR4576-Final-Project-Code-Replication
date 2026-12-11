@@ -132,12 +132,19 @@ def main() -> None:
                 # second run lets outstanding positions seek their first quote
                 # after the historical forecast stream stops.
                 ended, end_detail = evaluate_prepared(
-                    position, market, end=last_signal, liquidate_at_end=True,
-                    include_asset_details=True, **settings,
+                    position,
+                    market,
+                    end=last_signal,
+                    liquidate_at_end=True,
+                    include_asset_details=True,
+                    **settings,
                 )
                 sought_exit, exit_detail = evaluate_prepared(
-                    position, market, end="2023-01-31",
-                    include_asset_details=True, **settings,
+                    position,
+                    market,
+                    end="2023-01-31",
+                    include_asset_details=True,
+                    **settings,
                 )
                 for policy, frame, asset_frame in (
                     ("announced_end", ended, end_detail),

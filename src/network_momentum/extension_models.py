@@ -113,7 +113,10 @@ def build_extension_panel(
     volatility = volatility.rename_axis(**axis_names)
     current_ok = np.isfinite(returns) & np.isfinite(volatility) & volatility.gt(0)
     if availability is not None:
-        if not (returns.index.equals(availability.index) and returns.columns.equals(availability.columns)):
+        if not (
+            returns.index.equals(availability.index)
+            and returns.columns.equals(availability.columns)
+        ):
             raise ValueError("returns and availability axes must match")
         current_ok &= availability.rename_axis(**axis_names).fillna(False).astype(bool)
     common = own.index.intersection(current_ok.stack(future_stack=True).loc[lambda x: x].index)
@@ -133,10 +136,12 @@ def build_extension_panel(
     matrices = {
         "gmom8": (ensemble_values, ensemble_columns),
         "ensemble16": (
-            np.column_stack((own_values, ensemble_values)), own_columns + ensemble_columns,
+            np.column_stack((own_values, ensemble_values)),
+            own_columns + ensemble_columns,
         ),
         "mean16": (
-            np.column_stack((own_values, mean)), own_columns + [f"mean_{name}" for name in names],
+            np.column_stack((own_values, mean)),
+            own_columns + [f"mean_{name}" for name in names],
         ),
         "separate48": (
             np.column_stack((own_values, *separate)),
@@ -179,10 +184,7 @@ def load_extension_panel(variant: str, graph_dir: Path | None = None) -> Extensi
     return build_extension_panel(
         pd.read_parquet(feature_source / "U_winsorized.parquet"),
         pd.read_parquet(graph_source / "ensemble_panel.parquet"),
-        {
-            days: pd.read_parquet(graph_source / f"lookback_{days}.parquet")
-            for days in LOOKBACKS
-        },
+        {days: pd.read_parquet(graph_source / f"lookback_{days}.parquet") for days in LOOKBACKS},
         pd.read_parquet(return_path),
         pd.read_parquet(feature_source / "daily_volatility.parquet"),
         availability=pd.read_parquet(eligibility_path),
@@ -202,7 +204,9 @@ def chronological_split(panel: ExtensionPanel, cutoff: str) -> ChronologicalSpli
     if boundary < 1 or boundary == len(days):
         raise ValueError(f"insufficient eligible development dates before {cutoff}")
     validation_start = days[boundary]
-    training = development & (panel.dates < validation_start) & (panel.realization < validation_start)
+    training = (
+        development & (panel.dates < validation_start) & (panel.realization < validation_start)
+    )
     validation = development & (panel.dates >= validation_start)
     if not training.any() or not validation.any():
         raise ValueError(f"empty train or validation partition after the purge before {cutoff}")
@@ -307,25 +311,47 @@ def fit_predictor(
         from sklearn.ensemble import RandomForestRegressor
 
         estimator = RandomForestRegressor(
-            **parameters, n_estimators=settings.trees, criterion="squared_error",
-            bootstrap=True, n_jobs=settings.workers, random_state=seed,
+            **parameters,
+            n_estimators=settings.trees,
+            criterion="squared_error",
+            bootstrap=True,
+            n_jobs=settings.workers,
+            random_state=seed,
         ).fit(train_x, train_y)
     elif model == "xgb":
         from xgboost import XGBRegressor
 
         rounds = selected_duration or settings.rounds
         estimator = XGBRegressor(
-            **parameters, n_estimators=rounds, objective="reg:squarederror",
-            min_child_weight=20, subsample=0.8, colsample_bytree=0.8, tree_method="hist",
-            n_jobs=settings.workers, random_state=seed, eval_metric="rmse",
+            **parameters,
+            n_estimators=rounds,
+            objective="reg:squarederror",
+            min_child_weight=20,
+            subsample=0.8,
+            colsample_bytree=0.8,
+            tree_method="hist",
+            n_jobs=settings.workers,
+            random_state=seed,
+            eval_metric="rmse",
             early_stopping_rounds=settings.xgb_patience if validation is not None else None,
-        ).fit(train_x, train_y, eval_set=[validation] if validation is not None else None, verbose=False)
+        ).fit(
+            train_x,
+            train_y,
+            eval_set=[validation] if validation is not None else None,
+            verbose=False,
+        )
         duration = estimator.best_iteration + 1 if validation is not None else rounds
     elif model == "ft":
         from .extension_transformer import fit_transformer
 
         estimator, duration = fit_transformer(
-            train_x, train_y, parameters, seed, settings, validation, selected_duration,
+            train_x,
+            train_y,
+            parameters,
+            seed,
+            settings,
+            validation,
+            selected_duration,
         )
     else:
         raise ValueError(f"unknown model {model!r}")
@@ -425,8 +451,10 @@ def _rows_signature(
 def _stats(mask: np.ndarray, panel: ExtensionPanel) -> dict[str, Any]:
     dates = panel.dates[mask]
     return {
-        "rows": len(dates), "dates": dates.nunique(),
-        "first_signal": str(dates[0].date()), "last_signal": str(dates[-1].date()),
+        "rows": len(dates),
+        "dates": dates.nunique(),
+        "first_signal": str(dates[0].date()),
+        "last_signal": str(dates[-1].date()),
         "last_realization": str(panel.realization[mask].max().date()),
     }
 
@@ -452,11 +480,18 @@ def _select_parameters(
         if result is None:
             started = monotonic()
             fitted = fit_predictor(
-                model, train_x, train_y, parameters, SEARCH_SEED, settings,
+                model,
+                train_x,
+                train_y,
+                parameters,
+                SEARCH_SEED,
+                settings,
                 validation=(valid_x, valid_y),
             )
             result = {
-                "signature": signature, "candidate": number, "parameters": parameters,
+                "signature": signature,
+                "candidate": number,
+                "parameters": parameters,
                 "validation_mse": _mse(valid_y, fitted.predict(valid_x)),
                 "selected_duration": fitted.duration,
                 "seconds": round(monotonic() - started, 3),
@@ -469,10 +504,15 @@ def _select_parameters(
             )
         scores.append(result)
     selected = min(scores, key=lambda row: row["validation_mse"])
-    _write_json(cache / "selection.json", {
-        "signature": signature, "search_seed": SEARCH_SEED, "selected": selected,
-        "candidates": scores,
-    })
+    _write_json(
+        cache / "selection.json",
+        {
+            "signature": signature,
+            "search_seed": SEARCH_SEED,
+            "selected": selected,
+            "candidates": scores,
+        },
+    )
     return selected
 
 
@@ -496,12 +536,20 @@ def _final_predictor(
             from .extension_transformer import restore_transformer
 
             estimator = restore_transformer(
-                estimator, train_x.shape[1], selected["parameters"]["dropout"], settings.ft_device,
+                estimator,
+                train_x.shape[1],
+                selected["parameters"]["dropout"],
+                settings.ft_device,
             )
         return FittedPredictor(estimator, scaler, model, duration), cached["fit_seconds"]
     started = monotonic()
     fitted = fit_predictor(
-        model, train_x, train_y, selected["parameters"], seed, settings,
+        model,
+        train_x,
+        train_y,
+        selected["parameters"],
+        seed,
+        settings,
         selected_duration=selected["selected_duration"],
     )
     elapsed = round(monotonic() - started, 3)
@@ -544,19 +592,29 @@ def run_model_comparison(
                 dtype = np.float64 if model == "ols" else np.float32
                 features = frame.to_numpy(dtype=dtype)
                 fit_context = {
-                    "protocol_version": PROTOCOL_VERSION, "profile": settings.profile,
-                    "variant": variant, "model": model, "input": input_name, "cutoff": cutoff,
+                    "protocol_version": PROTOCOL_VERSION,
+                    "profile": settings.profile,
+                    "variant": variant,
+                    "model": model,
+                    "input": input_name,
+                    "cutoff": cutoff,
                     "ft_device": settings.ft_device if model == "ft" else None,
-                    "features": list(frame.columns), "grid": candidate_grid(model),
+                    "features": list(frame.columns),
+                    "grid": candidate_grid(model),
                     "validation_start": str(split.validation_start.date()),
                 }
                 fit_signature = _rows_signature(
-                    features, frame.index, split.development, fit_context,
-                    np.column_stack((
-                        targets[split.development],
-                        split.training[split.development],
-                        split.validation[split.development],
-                    )),
+                    features,
+                    frame.index,
+                    split.development,
+                    fit_context,
+                    np.column_stack(
+                        (
+                            targets[split.development],
+                            split.training[split.development],
+                            split.validation[split.development],
+                        )
+                    ),
                 )
                 fit_root = root / "fits" / variant / model / input_name / cutoff
                 runtime = _runtime(model, settings)
@@ -569,11 +627,18 @@ def run_model_comparison(
                         if rows.size == 0:
                             raise ValueError(f"no common features for {variant} block {block.name}")
                         destination = (
-                            root / "predictions" / variant / model / input_name
-                            / f"seed_{seed}" / f"{block.name}.parquet"
+                            root
+                            / "predictions"
+                            / variant
+                            / model
+                            / input_name
+                            / f"seed_{seed}"
+                            / f"{block.name}.parquet"
                         )
                         signature = _rows_signature(
-                            features, frame.index, rows,
+                            features,
+                            frame.index,
+                            rows,
                             {"fit": fit_signature, "block": asdict(block), "seed": seed},
                         )
                         if _prediction_ready(destination, signature):
@@ -584,33 +649,58 @@ def run_model_comparison(
                         continue
                     if selected is None:
                         selected = _select_parameters(
-                            model, features, targets, split, settings, fit_root, fit_signature,
+                            model,
+                            features,
+                            targets,
+                            split,
+                            settings,
+                            fit_root,
+                            fit_signature,
                         )
                     final_signature = f"{fit_signature}.{seed}"
                     fitted, elapsed = _final_predictor(
-                        fit_root / f"seed_{seed}.joblib", final_signature, model,
-                        features[split.development], targets[split.development],
-                        selected, seed, settings,
+                        fit_root / f"seed_{seed}.joblib",
+                        final_signature,
+                        model,
+                        features[split.development],
+                        targets[split.development],
+                        selected,
+                        seed,
+                        settings,
                     )
                     for block, rows, destination, signature in pending:
                         forecasts = fitted.predict(features[rows])
                         if not np.isfinite(forecasts).all():
-                            raise ValueError(f"non-finite forecasts for {variant} {model} {block.name}")
+                            raise ValueError(
+                                f"non-finite forecasts for {variant} {model} {block.name}"
+                            )
                         prediction = pd.DataFrame({"forecast": forecasts}, index=frame.index[rows])
-                        _atomic_write(destination, lambda temp: prediction.to_parquet(temp, engine="pyarrow"))
-                        _write_json(destination.with_suffix(".json"), {
-                            "signature": signature, "fit_signature": final_signature,
-                            "fit_context": fit_context, "block": asdict(block), "seed": seed,
-                            "runtime": runtime, "forecast_sha256": _checksum(destination),
-                            "selection": selected, "fit_seconds": elapsed,
-                            "training": _stats(split.training, panel),
-                            "validation": _stats(split.validation, panel),
-                            "final_development": _stats(split.development, panel),
-                            "forecast_rows": len(rows),
-                            "forecast_rows_without_label": int((~np.isfinite(targets[rows])).sum()),
-                            "first_forecast_date": str(prediction.index[0][0].date()),
-                            "last_forecast_date": str(prediction.index[-1][0].date()),
-                        })
+                        _atomic_write(
+                            destination, lambda temp: prediction.to_parquet(temp, engine="pyarrow")
+                        )
+                        _write_json(
+                            destination.with_suffix(".json"),
+                            {
+                                "signature": signature,
+                                "fit_signature": final_signature,
+                                "fit_context": fit_context,
+                                "block": asdict(block),
+                                "seed": seed,
+                                "runtime": runtime,
+                                "forecast_sha256": _checksum(destination),
+                                "selection": selected,
+                                "fit_seconds": elapsed,
+                                "training": _stats(split.training, panel),
+                                "validation": _stats(split.validation, panel),
+                                "final_development": _stats(split.development, panel),
+                                "forecast_rows": len(rows),
+                                "forecast_rows_without_label": int(
+                                    (~np.isfinite(targets[rows])).sum()
+                                ),
+                                "first_forecast_date": str(prediction.index[0][0].date()),
+                                "last_forecast_date": str(prediction.index[-1][0].date()),
+                            },
+                        )
                         print(
                             f"  seed {seed} {block.name} rows={len(rows):,} fit_seconds={elapsed}",
                             flush=True,

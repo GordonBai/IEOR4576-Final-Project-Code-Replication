@@ -63,8 +63,12 @@ def test_end_liquidation_drops_pending_orders_and_preserves_unavailable_position
         {"A": [1.0, -1.0, np.nan], "B": [1.0, 1.0, 1.0]},
     )
     cohort, details = evaluate_cohorts(
-        forecast, market, holding_period=5, execution_delay=1,
-        liquidate_at_end=True, include_asset_details=True,
+        forecast,
+        market,
+        holding_period=5,
+        execution_delay=1,
+        liquidate_at_end=True,
+        include_asset_details=True,
     )
     assert cohort.iloc[-1]["n_pending_entries"] == 0
     assert cohort.iloc[-1]["n_active_sleeves"] == 1

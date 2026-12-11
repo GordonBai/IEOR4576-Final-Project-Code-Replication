@@ -1,0 +1,13 @@
+# Graph reconstruction and full regression tests. Python 3.13.12.
+numpy==2.5.5
+scipy==1.18.1
+pandas==2.2.3
+pyarrow==19.0.0
+scikit-learn==1.10.0
+cvxpy==1.9.4
+clarabel==0.11.1
+scs==3.3.2
+matplotlib==3.11.2
+statsmodels==0.15.0
+PyYAML==6.0.4
+pytest==9.2.0

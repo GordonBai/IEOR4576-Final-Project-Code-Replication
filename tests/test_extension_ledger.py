@@ -116,9 +116,9 @@ def test_execution_calendar_separates_stale_marks_and_fills(tmp_path):
     )
     model_keys_path = tmp_path / "model_data.parquet"
     volume_path = tmp_path / "contract_data.parquet"
-    pd.DataFrame(
-        {"date_": returns.index, "active_futcode": 6, "paper_ticker": "A"}
-    ).to_parquet(model_keys_path)
+    pd.DataFrame({"date_": returns.index, "active_futcode": 6, "paper_ticker": "A"}).to_parquet(
+        model_keys_path
+    )
     pd.DataFrame(
         {"date_": returns.index, "futcode": 6, "volume": [500.0, 0.0, 0.0, 5.0]}
     ).to_parquet(volume_path)
@@ -126,8 +126,12 @@ def test_execution_calendar_separates_stale_marks_and_fills(tmp_path):
     assert calendar.tradable["A"].tolist() == [True, False, False, True]
     assert calendar.markable["A"].tolist() == [True, False, True, True]
     daily = evaluate_forecast(
-        forecast, returns, vol, prices_wide=prices,
-        tradable_wide=calendar.tradable, markable_wide=calendar.markable,
+        forecast,
+        returns,
+        vol,
+        prices_wide=prices,
+        tradable_wide=calendar.tradable,
+        markable_wide=calendar.markable,
     )
     assert daily.iloc[1]["turnover"] == 0.0
     assert daily.iloc[1]["mark_coverage"] == 0.0
@@ -144,16 +148,17 @@ def test_lagged_overlay_and_positions_survive_future_truncation(delay):
         {"A": [1.0, 1.0, -1.0, 1.0, 1.0, -1.0, 1.0, 1.0]},
     )
     options = {
-        "execution_delay": delay, "portfolio_vol_target": 0.15,
-        "portfolio_vol_min_periods": 2, "leverage_cap": 3.0,
+        "execution_delay": delay,
+        "portfolio_vol_target": 0.15,
+        "portfolio_vol_min_periods": 2,
+        "leverage_cap": 3.0,
     }
     market = prepare_ledger_market(returns, vol)
     raw = evaluate_prepared(forecast, market, execution_delay=delay)
     scaled = evaluate_prepared(forecast, market, **options)
-    lagged_vol = (
-        raw["gross_return"].ewm(span=60, adjust=False, min_periods=2)
-        .std().shift() * np.sqrt(252)
-    )
+    lagged_vol = raw["gross_return"].ewm(
+        span=60, adjust=False, min_periods=2
+    ).std().shift() * np.sqrt(252)
     expected = (0.15 / lagged_vol.where(lagged_vol > 0)).clip(upper=3).fillna(1.0)
     np.testing.assert_allclose(scaled["leverage"], expected)
     cutoff = returns.index[-3]

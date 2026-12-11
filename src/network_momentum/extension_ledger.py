@@ -44,12 +44,8 @@ def load_execution_calendar(
     Preserve price changes on non-fillable days for marking held positions.
     Flag unchanged settlements with no positive volume as stale marks.
     """
-    keys = pd.read_parquet(
-        model_data_path, columns=["date_", "active_futcode", "paper_ticker"]
-    )
-    observations = pd.read_parquet(
-        contract_data_path, columns=["date_", "futcode", "volume"]
-    )
+    keys = pd.read_parquet(model_data_path, columns=["date_", "active_futcode", "paper_ticker"])
+    observations = pd.read_parquet(contract_data_path, columns=["date_", "futcode", "volume"])
     observations = observations.loc[observations["futcode"].isin(keys["active_futcode"])]
     joined = keys.merge(
         observations,
@@ -112,10 +108,10 @@ def prepare_ledger_market(
     gross_price_return = 1.0 + mark_return
     if (gross_price_return <= 0.0).any():
         raise ValueError("Nonpositive price relatives are unsupported by this notional ledger.")
-    inverse_vol = np.divide(
-        1.0, vol, out=np.zeros_like(vol), where=np.isfinite(vol) & (vol > 0.0)
+    inverse_vol = np.divide(1.0, vol, out=np.zeros_like(vol), where=np.isfinite(vol) & (vol > 0.0))
+    return LedgerMarket(
+        dates, assets, mark_return, markable, quote, gross_price_return, inverse_vol
     )
-    return LedgerMarket(dates, assets, mark_return, markable, quote, gross_price_return, inverse_vol)
 
 
 _DAILY_FIELDS = (
@@ -173,9 +169,7 @@ def _simulate(
     growth = market.growth[rows]
     unit_weight = annual_asset_vol_target * market.inverse_vol[rows]
     forecast_present = np.isfinite(signal)
-    candidate_direction = (
-        np.sign(signal) if direction_mode == "sign" else signal
-    )
+    candidate_direction = np.sign(signal) if direction_mode == "sign" else signal
     has_sizing_input = forecast_present & (unit_weight > 0.0)
     can_change = forecast_present.copy() if gate is None else gate.copy()
     if no_trade_threshold > 0.0:
@@ -216,9 +210,7 @@ def _simulate(
         target_count = np.count_nonzero(current_targets | committed)
         next_direction = np.where(can_change[i], candidate_direction[i], direction)
         next_direction = np.where(current_targets, next_direction, 0.0)
-        target_weights = (
-            next_direction * unit_weight[i] * (leverage[i] / max(target_count, 1))
-        )
+        target_weights = next_direction * unit_weight[i] * (leverage[i] / max(target_count, 1))
 
         if final_liquidation:
             end_weights[open_now] = 0.0
@@ -339,8 +331,10 @@ def evaluate_prepared(
     if start is None:
         start = wide_signal.index.min()
     left = market.dates.searchsorted(pd.Timestamp(start), side="left")
-    right = len(market.dates) if end is None else market.dates.searchsorted(
-        pd.Timestamp(end), side="right"
+    right = (
+        len(market.dates)
+        if end is None
+        else market.dates.searchsorted(pd.Timestamp(end), side="right")
     )
     if right <= left:
         raise ValueError("The requested horizon has no market dates.")
@@ -363,18 +357,11 @@ def evaluate_prepared(
     )
     if portfolio_vol_target is not None:
         base, _ = _simulate(market, rows, signal, gate_values, leverage, *simulation_args, False)
-        lagged_vol = (
-            base["gross_return"]
-            .ewm(
-                span=portfolio_vol_span,
-                min_periods=portfolio_vol_min_periods,
-                adjust=portfolio_vol_adjust,
-            )
-            .std(bias=False)
-            .shift(1)
-            .to_numpy()
-            * np.sqrt(trading_days)
-        )
+        lagged_vol = base["gross_return"].ewm(
+            span=portfolio_vol_span,
+            min_periods=portfolio_vol_min_periods,
+            adjust=portfolio_vol_adjust,
+        ).std(bias=False).shift(1).to_numpy() * np.sqrt(trading_days)
         np.divide(
             portfolio_vol_target,
             lagged_vol,

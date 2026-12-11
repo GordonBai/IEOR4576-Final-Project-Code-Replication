@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#142b30">
+<title>跨市场网络动量 · 样本外绩效</title>
+<style>
+:root{color-scheme:light;--ink:#192e32;--muted:#51656a;--line:#dce4e2;--wash:#f2f5f2;--paper:#fff;--teal:#076b64;--orange:#9a4f2c;--focus:#075d9a;--serif:"Songti SC","Noto Serif CJK SC","STSong",Georgia,serif;--sans:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--wash);color:var(--ink);font:15px/1.63 var(--sans)}a{color:inherit;text-underline-offset:.22em}button,select{font:inherit}button:focus-visible,select:focus-visible,a:focus-visible,canvas:focus-visible,summary:focus-visible{outline:2px solid var(--focus);outline-offset:3px}main,.hero-inner{max-width:1334px;margin:auto;padding-inline:clamp(18px,4vw,56px)}header{background:#142b30;color:#f7fbf9;border-bottom:4px solid #82ac96}.hero-inner{padding-block:23px 32px}.topline{display:flex;justify-content:space-between;align-items:center;gap:20px}.brand{font-size:12px;font-weight:700;letter-spacing:.15em;color:#b8d5ca}.topline a{font-size:13px;text-decoration:none;color:#d0e3da}.topline nav{display:flex;gap:22px;flex-wrap:wrap}h1,h2,h3,p{margin:0}h1{font:600 clamp(34px,5.5vw,57px)/1.18 var(--serif);letter-spacing:-.045em;margin-top:25px}.hero-copy{color:#cbdcd6;margin-top:13px;font-size:14px}.hero-copy strong{color:white}main{padding-block:30px 45px}section{scroll-margin-top:18px;margin-bottom:24px}.panel{background:var(--paper);border:1px solid var(--line);border-radius:12px}.filters{padding:clamp(16px,2.8vw,25px)}h2{font:600 clamp(22px,2.6vw,30px)/1.35 var(--serif);letter-spacing:-.025em}h3{font-size:17px;line-height:1.4}#filters h2{font-size:23px}.section-top{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;margin-bottom:16px}.eyebrow{font-size:12px;color:var(--muted)}.segments{display:flex;gap:5px;padding:3px;border-radius:9px;background:var(--wash);width:max-content;max-width:100%;flex-wrap:wrap}.segments button{border:none;background:transparent;color:var(--muted);border-radius:6px;padding:6px 12px;cursor:pointer;white-space:nowrap}.segments button[aria-pressed="true"]{background:white;color:var(--teal);box-shadow:0 1px 3px #172c3022;font-weight:700}.control-grid,.choice-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-top:19px}.choice-grid{grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--line);padding-top:14px;margin-top:15px}label{display:grid;gap:5px;color:var(--muted);font-size:12px;font-weight:600}select{min-width:0;width:100%;min-height:39px;color:var(--ink);background:#fff;border:1px solid #bccbc7;border-radius:6px;padding:5px 8px}label:has(select:disabled){opacity:.52}.tag{display:inline-flex;align-items:center;gap:6px}.mark{width:9px;height:9px;border-radius:50%;display:inline-block;background:var(--teal);flex:none}.mark.b{background:var(--orange)}.scope{font-size:13px;color:var(--muted);margin-top:12px}.stress{border-left:3px solid #a55c35;background:#fbf2ea;color:#714021;padding:8px 10px;margin-top:12px;font-size:13px}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:22px}.metric{padding:15px 16px;border-top:3px solid #91b8a7}.metric>span{display:block;color:var(--muted);font-size:12px}.metric strong{display:block;font-size:clamp(22px,3vw,33px);font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums;line-height:1.35;margin:1px 0}.metric strong+span{color:var(--orange)}.section-title{display:flex;align-items:center;justify-content:space-between;gap:13px;margin-bottom:12px}.charts{display:grid;grid-template-columns:1.45fr 1fr;gap:12px}.chart-card{padding:17px 15px 12px;min-width:0}.chart-title{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin:0 3px 4px}.chart-title p,.chart-note{color:var(--muted);font-size:12px}.chart-note{margin:9px 3px 0}.chart-wrap{position:relative}.chart{display:block;width:100%;height:253px;touch-action:pan-y}.tooltip{pointer-events:none;position:absolute;top:8px;background:#142b30;color:#fff;font-size:11px;padding:6px 8px;border-radius:5px;white-space:nowrap;z-index:1;font-variant-numeric:tabular-nums}.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px;color:var(--muted);margin-bottom:10px}.legend:empty{display:none}.data-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.detail{padding:17px 19px;min-width:0}.detail h3{margin-bottom:9px}.tablescroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}th,td{padding:7px 7px;border-bottom:1px solid #e6ebe8;text-align:right;white-space:nowrap}thead th{color:var(--muted);font-weight:600}th:first-child,td:first-child{text-align:left}tbody th{font-weight:500}tbody tr:last-child :is(th,td){border-bottom:0}.ci{padding:17px 19px;margin-top:12px}.ci h3{margin-bottom:5px}#intervals{overflow-x:auto}.small{font-size:12px;color:var(--muted)}#intervals p{padding:6px 0}.method{padding:16px 19px}.method+details{margin-top:12px}summary{cursor:pointer;font-size:15px;font-weight:600}.method p{margin-top:9px;color:var(--muted);font-size:13px}.method code{word-break:break-word}.coverage-table{margin-top:10px}.empty{padding:40px 16px;color:var(--muted);text-align:center}.footer{color:var(--muted);font-size:12px;border-top:1px solid var(--line);padding-top:13px}.footer a+a{margin-left:15px}[hidden]{display:none!important}
+@media(max-width:880px){.control-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.charts,.data-grid{grid-template-columns:1fr}.chart{height:246px}}
+@media(max-width:530px){.hero-inner{padding-block:17px 24px}.topline{flex-wrap:wrap;gap:9px}.topline nav{gap:15px}.section-top,.section-title{align-items:flex-start;flex-direction:column;gap:9px}.control-grid,.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.choice-grid{grid-template-columns:1fr}.metric{padding:11px 12px}.chart{height:222px}main{padding-top:17px}section{margin-bottom:19px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><div class="hero-inner">
+<div class="topline"><span class="brand">IEOR 4576 · 研究复现与扩展</span><nav aria-label="章节"><a href="#performance">组合表现</a><a href="#evidence">指标与区间</a><a href="#methods">数据口径</a></nav></div>
+<h1>跨市场网络动量</h1>
+<p class="hero-copy">样本外绩效 · 在同一期间、资产口径与费率下比较两组策略</p>
+</div></header>
+<main>
+<p id="load-status" role="status" class="empty panel">正在载入离线结果…</p>
+<div id="dashboard" hidden>
+<section id="filters" class="filters panel" aria-labelledby="filters-title">
+<div class="section-top"><h2 id="filters-title">比较设置</h2><div class="segments" id="period" role="group" aria-label="样本期间"></div></div>
+<div class="control-grid" id="parameters"></div>
+<div class="choice-grid"><label><span class="tag"><i class="mark"></i>策略 A</span><select id="left"></select></label><label><span class="tag"><i class="mark b"></i>策略 B</span><select id="right"></select></label></div>
+<p class="scope" id="scope" aria-live="polite"></p><p class="stress" id="stress" hidden>2026 年为覆盖压力测试。4 月起多市场报价中断，日序列中的零入账损益可能对应仍持有的未盯市头寸。仓位视图可追踪敞口。</p>
+</section>
+<div class="metrics" id="metrics"></div>
+<section id="performance" aria-labelledby="performance-title">
+<div class="section-title"><h2 id="performance-title">组合表现</h2><div class="segments" id="views" role="group" aria-label="图表指标"><button type="button" data-view="returns" aria-pressed="true">净值与回撤</button><button type="button" data-view="exposure" aria-pressed="false">持仓与删失</button></div></div>
+<div id="legend" class="legend"></div><p id="chart-empty" class="empty panel" hidden></p>
+<div class="charts" id="charts">
+<article class="chart-card panel"><div class="chart-title"><h3 id="title-0"></h3><p id="unit-0"></p></div><div class="chart-wrap"><canvas class="chart" tabindex="0" id="chart-0" aria-describedby="chart-note"></canvas><div class="tooltip" id="tooltip-0" hidden></div></div></article>
+<article class="chart-card panel"><div class="chart-title"><h3 id="title-1"></h3><p id="unit-1"></p></div><div class="chart-wrap"><canvas class="chart" tabindex="0" id="chart-1" aria-describedby="chart-note"></canvas><div class="tooltip" id="tooltip-1" hidden></div></div></article>
+</div>
+<p class="chart-note" id="chart-note"></p>
+</section>
+<section id="evidence" aria-labelledby="evidence-title">
+<div class="section-title"><h2 id="evidence-title">指标与区间</h2></div>
+<div class="data-grid">
+<article class="panel detail"><h3>组合绩效与敞口</h3><div class="tablescroll" id="portfolio-table"></div></article>
+<article class="panel detail"><h3>预测样本与误差</h3><div class="tablescroll" id="forecast-table"></div></article>
+</div>
+<article class="panel ci"><h3>配对差异 · 95% 区间</h3><div id="intervals"></div></article>
+</section>
+<section id="methods" aria-labelledby="methods-title"><div class="section-title"><h2 id="methods-title">数据口径</h2></div>
+<details class="panel method"><summary>执行、费用与盯市定义</summary>
+<p>日收益按实现损益的结算日归属。次本地收盘执行时，成交当日截至该收盘的收益仍属于旧仓。正成交量敏感性使用活跃合约的记录量判定可成交性，允许变动结算价为已有持仓盯市。</p>
+<p>各策略以 15% 单资产年化波动目标按可用市场数分配风险。“组合目标 15%”还启用滞后一日的组合波动率叠加调整。年均收益、波动与 Sharpe 按 252 个交易日计算，年均收益为日均收益乘以 252。</p>
+<p>单边线性费率以基点计，按日初组合净值标准化后的实际交易额计费。基准与延迟账簿计策略换手。换月实验开启收费时，按活跃合约代码变更计入平旧仓与开新仓的增量交易额。费用模型涵盖上述线性费用，买卖价差、市场冲击与容量需要另外估计。</p>
+<p>未盯市敞口是日终总敞口中缺少有效标记的部分，报价覆盖中断时，相关持仓的真实损益无法观测。缺标记日账面记零。期末尝试平掉可交易仓位，剩余敞口保留在账簿中。若期末总敞口承受 10% 不利标记冲击，机械损失为该敞口的十分之一。</p>
+<p>滚动方向按当日波动率重新调整近五次信号的平均方向。五批固定持仓在各自到期前保持合约数量，同日进出按净委托计费。</p>
+</details>
+<details class="panel method"><summary>资产口径与试验输出覆盖</summary>
+<p>原始口径为锁定的 64 个市场家族。去重口径合并共享底层标签的家族。匹配原始口径采用与去重试验一致的数据来源；若要做严格匹配差异，应使用专门的匹配样本表。每天参加预测、成交与盯市的资产数随报价而变。</p>
+<p id="coverage-intro"></p><div class="tablescroll coverage-table" id="coverage-table"></div>
+<p>基准账簿与预测来自 <code>results/extension/evaluation/</code>，延迟结果来自 <code>latency/</code>，换月结果来自 <code>implementation/</code>，配对区间来自 <code>tables/</code>。三段绩效各从单位净值起算。历史分段持续持仓，合并区间覆盖 2000–2022 年。</p>
+</details>
+</section>
+<div class="footer"><a href="LEDGER.md">执行账簿说明</a><a href="HOLDOUT_FREEZE.json">冻结规格存档</a><a href="ITERATIONS.md">研究迭代记录</a></div>
+</div>
+<noscript><p>此离线仪表板需要浏览器启用 JavaScript。</p></noscript>
+</main>
+<script id="embedded" type="application/octet-stream">__DASHBOARD_DATA__</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const periods = {history:"2000–2022 历史",holdout:"2023–2025 冻结样本",coverage:"2026 覆盖压力"};
+const kinds = {base:"基准预测与执行",latency:"成交对齐试验",implementation:"换月与趋势基准"};
+const variants = {original:"原始家族 · 原始数据来源",original_control:"原始家族 · 匹配数据来源",dedup:"共享家族去重"};
+const modes = {next_close:"次本地收盘",close:"信号收盘",volume_next_close:"次本地收盘 · 正成交量",scaled:"信号收盘 · 组合目标 15%"};
+const gates = {sign:"符号换仓",vote:"窗口投票",amplitude:"幅度门槛"};
+const holds = {cohorts5:"五批固定持仓",single:"逐日替换",rolling5:"滚动五次方向"};
+const targets = {fill:"成交对齐",signal:"信号对齐"};
+const features = {own8:"own8",peer16:"peer16",gmom8:"GMOM8",ensemble16:"ensemble16",mean16:"mean16",separate48:"separate48"};
+const modelNames = {ols:"OLS",xgb:"XGBoost",rf:"随机森林",ft:"FT-Transformer"};
+const colors = ["#087466", "#a0542f"];
+const nf = new Intl.NumberFormat("zh-CN");
+const format = (x, n=2) => x == null || !Number.isFinite(x) ? "—" : x.toFixed(n);
+const pct = (x,n=2) => x == null ? "—" : `${format(x*100,n)}%`;
+const integer = x => x == null ? "—" : nf.format(x);
+const times = x => x == null ? "—" : `${format(x)}×`;
+const has = (array, value) => array.some(item => item === value);
+const ordered = (values, order) => [...new Set(values)].sort((a,b) => order.indexOf(a)-order.indexOf(b));
+let data, rows = [], current = [];
+const state = {stage:"holdout",kind:"latency",variant:"original",mode:"next_close",horizon:5,roll:true,cost:1,view:"returns",left:null,right:null};
+
+function strategyName(row, full=true) {
+  if (row.kind === "base") return `${modelNames[row.model] || row.model} · ${features[row.strategy] || row.strategy}${full ? ` · ${gates[row.rule]} · 种子 ${row.seed}` : ""}`;
+  if (row.kind === "latency") return `${features[row.strategy] || row.strategy} · ${targets[row.target]} · ${holds[row.rule]}`;
+  const trends = {tsmom252:"单期限方向趋势 · 252",tsmom_21_63_252:"等权方向趋势 · 21 / 63 / 252",panel_mean16:"OLS mean16 · 基准面板"};
+  if (trends[row.strategy]) return trends[row.strategy];
+  const [feature, horizon, target, rule] = row.strategy.split("_");
+  return `${feature} · ${horizon.slice(1)} 个交易时段 · ${targets[target]} · ${holds[rule]}`;
+}
+function key(row) {
+  return row.kind === "base" ? [row.model,row.strategy,row.seed,row.rule].join("/") :
+    row.kind === "latency" ? [row.strategy,row.target,row.rule].join("/") : row.strategy;
+}
+function opt(value, name) { return new Option(name, value); }
+function choice(id, label, values, labelOf, apply) {
+  const wrapper = document.createElement("label");
+  const title = document.createElement("span"); title.textContent = label;
+  const select = document.createElement("select"); select.id = id;
+  values.forEach(v => select.add(opt(v,labelOf(v))));
+  select.value = String(state[id]); select.disabled = values.length < 2;
+  select.addEventListener("change", () => { apply(select.value); update(); });
+  wrapper.append(title,select); $("parameters").append(wrapper);
+}
+function preference(id, values, fallback) {
+  if (!has(values,state[id])) state[id] = has(values,fallback) ? fallback : values[0];
+}
+function prepare() {
+  const stages = Object.keys(periods);
+  preference("stage", stages.filter(stage => data.portfolios.some(row => row.stage === stage)), "history");
+  $("period").replaceChildren();
+  for (const stage of stages) {
+    const b = document.createElement("button"); b.type = "button"; b.id = `period-${stage}`; b.textContent = periods[stage];
+    b.setAttribute("aria-pressed",state.stage === stage);
+    b.disabled = !data.portfolios.some(row => row.stage === stage);
+    if (b.disabled) b.title = "此阶段尚无已发布的组合结果";
+    b.onclick = () => { state.stage = stage; update(); }; $("period").append(b);
+  }
+  $("parameters").replaceChildren();
+  const atStage = data.portfolios.filter(row => row.stage === state.stage);
+  const atKind = ordered(atStage.map(row => row.kind),Object.keys(kinds));
+  preference("kind",atKind,"latency");
+  choice("kind","实验账簿",atKind,v=>kinds[v],v=>{state.kind=v;state.left=null;state.right=null;});
+  const atBook = atStage.filter(row => row.kind === state.kind);
+  const samples = ordered(atBook.map(row => row.variant),Object.keys(variants));
+  preference("variant",samples,"original");
+  choice("variant","资产与数据口径",samples,v=>variants[v],v=>state.variant=v);
+  const atSample = atBook.filter(row => row.variant === state.variant);
+  rows = atSample;
+  if (state.kind === "base") {
+    const execution = ordered(atSample.map(row => row.mode),Object.keys(modes));
+    preference("mode",execution,"next_close");
+    choice("mode","共同成交规则",execution,v=>modes[v],v=>state.mode=v);
+    rows = atSample.filter(row => row.mode === state.mode);
+  } else if (state.kind === "latency") {
+    const horizons = ordered(atSample.map(row => row.horizon),[5,1]);
+    preference("horizon",horizons,5);
+    choice("horizon","共同预测期限",horizons,v=>`${v} 个本地交易时段`,v=>state.horizon=Number(v));
+    rows = atSample.filter(row => row.horizon === state.horizon);
+  } else {
+    const rolls = ordered(atSample.map(row => row.roll),[true,false]);
+    preference("roll",rolls,true);
+    choice("roll","共同换月费用",rolls,v=>v ? "计策略变化及换月" : "仅计策略变化",v=>state.roll=v==="true");
+    rows = atSample.filter(row => row.roll === state.roll);
+  }
+  const available = data.costs.filter((cost,i) => rows.some(row => row.stats[i][0] != null));
+  preference("cost",available,1);
+  choice("cost","单边费率",available,v=>`${v} bp`,v=>state.cost=Number(v));
+  rows = rows.filter(row => row.stats[data.costs.indexOf(state.cost)][0] != null);
+  const pairs = {base:["ols/mean16/7/sign","ols/separate48/7/sign"],latency:["mean16/fill/cohorts5","mean16/signal/cohorts5"],implementation:["mean16_h5_fill_cohorts5","tsmom_21_63_252"]};
+  const keys = rows.map(key);
+  for (const [i,id] of ["left","right"].entries()) {
+    preference(id,keys,pairs[state.kind][i]);
+    if (id === "right" && state.right === state.left && keys.length > 1) {
+      const target = pairs[state.kind][1];
+      state.right = has(keys,target) && target !== state.left ? target : keys.find(item=>item !== state.left);
+    }
+    const select = $(id); select.replaceChildren();
+    rows.forEach(row => select.add(opt(key(row), strategyName(row) + (row.book ? "" : " · 汇总"))));
+    select.value = state[id]; select.disabled = rows.length < 2;
+    select.onchange = () => { state[id] = select.value; update(); };
+  }
+  current = [rows.find(row => key(row) === state.left),rows.find(row => key(row) === state.right)];
+}
+const portfolioMetrics = [
+  ["结算日数",integer],["净 Sharpe",format],["净年均收益",pct],["年化波动",pct],
+  ["最大回撤幅度",pct],["日均单边换手 / 日初净值",times],["年化线性费用拖累",pct],
+  ["日均持仓资产数",x=>format(x,1)],["日均总敞口 / 净值",times],["日均有效盯市敞口比例",pct],
+  ["期末未盯市敞口 / 净值",times],["期末总敞口 / 净值",times],
+  ["日均增量换月 / 日初净值",times],["期末 10% 不利冲击损失 / 净值",pct]
+];
+const forecastMetrics = [
+  ["已经实现的资产 × 日期标签",integer],["均方误差 · 标准化收益²",x=>format(x,6)],
+  ["相对零预测 R²",x=>pct(x,4)],["方向命中率",pct],["日均横截面 IC",x=>format(x,4)]
+];
+function addTable(element, headers, lines) {
+  const table = document.createElement("table"), head = table.createTHead().insertRow();
+  for (const h of headers) { const th = document.createElement("th"); th.scope = "col"; th.textContent = h; head.append(th); }
+  const body = table.createTBody();
+  for (const [label, ...values] of lines) {
+    const row = body.insertRow();
+    const th = document.createElement("th"); th.scope = "row"; th.textContent = label; row.append(th);
+    for (const value of values) row.insertCell().textContent = value;
+  }
+  $(element).replaceChildren(table);
+}
+function addNote(element, value, append=false) {
+  const note = document.createElement("p"); note.className="small"; note.textContent=value;
+  if (append) $(element).append(note); else $(element).replaceChildren(note);
+}
+function tableMetrics(to, definitions, series) {
+  const lines = definitions.flatMap(([label, fmt],i) => series.some(record=>record?.[i] != null) ? [[label,...series.map(record=>fmt(record?.[i]))]] : []);
+  addTable(to,["指标","A","B"],lines);
+}
+function showMetrics() {
+  const idx = data.costs.indexOf(state.cost);
+  const portfolios = current.map(row => row.stats[idx]);
+  $("metrics").replaceChildren();
+  for (const i of [1,2,4,10]) {
+    const [name, fmt] = portfolioMetrics[i], el = document.createElement("div"); el.className="metric panel";
+    const label=document.createElement("span"), value=document.createElement("strong"), compare=document.createElement("span");
+    label.textContent=name; value.textContent=`A  ${fmt(portfolios[0][i])}`; compare.textContent=`B  ${fmt(portfolios[1][i])}`;
+    el.append(label,value,compare); $("metrics").append(el);
+  }
+  tableMetrics("portfolio-table",portfolioMetrics,portfolios);
+  const forecasts = current.map(a => data.forecasts.find(b => a.stage===b.stage && a.kind===b.kind && a.variant===b.variant && a.model===b.model && a.strategy===b.strategy && a.seed===b.seed && a.horizon===b.horizon && a.target===b.target)?.stats);
+  if (forecasts.some(Boolean)) {
+    tableMetrics("forecast-table",forecastMetrics,forecasts);
+    addNote("forecast-table", state.kind === "latency" ? "两种训练标签统一按成交后的本地收益评分。" : "以一日波动率标准化收益为目标。",true);
+  } else addNote("forecast-table","换月与趋势基准只发布组合账簿。预测误差请在相应实验查看。");
+}
+function pairedSign(ci, a, b) {
+  if (state.kind === "base") {
+    if (a.seed !== ci.seed || b.seed !== ci.seed) return 0;
+    const prediction = ci.metric.includes("mse");
+    if (!prediction && (ci.execution !== state.mode || ci.cost_bps !== state.cost)) return 0;
+    return [[a,b,1],[b,a,-1]].find(([l,r]) => {
+      if ((l.rule !== "sign" || r.rule !== "sign") && !prediction) {
+        return l.model===r.model && l.strategy===r.strategy && `${l.rule} - ${r.rule}`===ci.comparison;
+      }
+      const name = l.model===r.model ? `${l.model} ${l.strategy} - ${r.strategy}` :
+        l.strategy===r.strategy ? `${l.strategy} ${l.model} - ${r.model}` : "";
+      return name===ci.comparison;
+    })?.[2] || 0;
+  }
+  if (a.horizon !== ci.horizon || a.strategy !== ci.inputs || b.strategy !== ci.inputs) return 0;
+  const prediction = ci.metric === "delta_mse";
+  if (!prediction && ci.cost_bps !== state.cost) return 0;
+  return [[a,b,1],[b,a,-1]].find(([l,r]) => {
+    if (ci.comparison === "fill - signal") return l.target==="fill" && r.target==="signal" && (prediction || (l.rule===r.rule && l.rule===ci.policy));
+    return l.target===r.target && ci.policy===l.target && `${l.rule} - ${r.rule}`===ci.comparison;
+  })?.[2] || 0;
+}
+function showIntervals() {
+  const names = {delta_mse:"均方误差差 · 标准化收益²",delta_mse_high:"高分歧样本均方误差差",delta_mse_low:"低分歧样本均方误差差",
+    high_minus_low_delta_mse:"均方误差差的高减低",delta_net_sharpe:"净 Sharpe 差",delta_annual_mean:"净年均收益差 · 百分点"};
+  const relevant = data.intervals.filter(ci => ci.stage===state.stage && ci.variant===state.variant && ci.kind===state.kind);
+  const lines = relevant.flatMap(ci => {
+    const sign = pairedSign(ci,...current);
+    if (!sign || !names[ci.metric] || ci.lo95 == null || ci.hi95 == null || ci.estimate == null) return [];
+    const bounds = sign > 0 ? [ci.lo95,ci.hi95] : [-ci.hi95,-ci.lo95];
+    const fmt = ci.metric === "delta_annual_mean" ? x=>format(x*100,3) : x=>format(x,ci.metric.includes("mse")?6:3);
+    return [[names[ci.metric],fmt(ci.estimate*sign),`[${bounds.map(fmt).join(", ")}]`,integer(ci.n)]];
+  });
+  if (lines.length) {
+    addTable("intervals",["A − B","估计","95% 区间","观测数"],lines);
+    addNote("intervals","采用 20 个交易日的配对移动块自助法。误差观测数按资产 × 日期标签计，组合差异按结算日计。",true);
+  } else addNote("intervals", state.kind === "implementation" ? "换月执行表无配对区间。" : "当前策略组合、执行或费率暂无已发布的配对区间。");
+}
+function showCoverage() {
+  const candidates = data.runs.filter(run => run.variant === state.variant);
+  const evaluated = data.forecasts.filter(run => run.stage===state.stage && run.variant===state.variant && run.kind==="base");
+  const blocks = data.stages[state.stage];
+  const lines = Object.entries(modelNames).map(([model, name]) => {
+    const configured = candidates.filter(run => run.model===model);
+    const ready = configured.filter(run => blocks.every(block => has(run.blocks,block))).length;
+    const partial = configured.filter(run => blocks.some(block => has(run.blocks,block))).length-ready;
+    const published = evaluated.filter(run => run.model===model).length;
+    return [name,integer(ready),integer(partial),integer(published)];
+  });
+  $("coverage-intro").textContent = `${periods[state.stage]} / ${variants[state.variant]}。下表按特征配置 × 随机种子统计基准拟合的本地输出。全部切分预测已生成后，还须发布评估才能进入策略比较。 历史模型计划涵盖 OLS、XGBoost、随机森林及 FT-Transformer；冻结样本鲁棒性矩阵涵盖 OLS 和 XGBoost。`;
+  addTable("coverage-table",["模型","完整预测","部分预测","发布预测评估"],lines);
+}
+const rawBooks = new WeakMap();
+function bookValues(row) {
+  if (rawBooks.has(row)) return rawBooks.get(row);
+  const chars = atob(row.book.values);
+  const bytes = Uint8Array.from(chars, char => char.charCodeAt(0));
+  if (row.book.frequency === "daily") {
+    const floats = new Float32Array(bytes.buffer);
+    rawBooks.set(row,floats);
+    return floats;
+  }
+  const deltas = new Int32Array(bytes.buffer);
+  const columns = 2 + 2*data.costs.length;
+  const values = new Float64Array(deltas.length);
+  const running = new Float64Array(columns);
+  deltas.forEach((delta,i)=>{
+    const column = i % columns;
+    running[column] += delta;
+    values[i] = running[column]/data.sampleScale;
+  });
+  rawBooks.set(row,values);
+  return values;
+}
+function seriesFor(row, idx) {
+  if (!row.book) return null;
+  const timestamps = data.dates[row.book.dates];
+  const values = bookValues(row);
+  let wealth = 1, peak = 1;
+  return timestamps.map((date, i) => {
+    if (row.book.frequency === "daily") {
+      const j=i*4;
+      wealth *= 1 + values[j] - state.cost * 1e-4 * values[j+1];
+      peak = Math.max(wealth,peak);
+      return {date,t:Date.parse(date),equity:wealth,drawdown:wealth/peak-1,total:values[j+2],censored:row.book.hasCensored ? values[j+3] : null};
+    }
+    const j=i*(2 + 2*data.costs.length);
+    return {date,t:Date.parse(date),equity:values[j+2+idx],drawdown:values[j+2+data.costs.length+idx],total:values[j],censored:row.book.hasCensored ? values[j+1] : null};
+  });
+}
+const viewModes = {
+  returns: [["净值","期初 = 1","equity",x=>format(x,3),1], ["回撤","相对历史峰值","drawdown",x=>pct(x,1),0]],
+  exposure: [["日终持仓总敞口","倍数 / 净值","total",times,0], ["日终未盯市敞口","倍数 / 净值","censored",times,0]]
+};
+let activeSeries=[], axisDates=[], caret=-1;
+const chartBounds = [];
+function niceStep(span) {
+  const target=span/4, magnitude=10**Math.floor(Math.log10(target));
+  return ([1,2,2.5,5,10].find(step=>step*magnitude>=target) || 1)*magnitude;
+}
+function dateLabel(date, span) {
+  if (span > 5*365*86400000) return date.slice(0,4);
+  if (span > 365*86400000) return date.slice(0,7);
+  return date.slice(5);
+}
+function plot(i) {
+  const [title, unit, prop, fmt, baseline] = viewModes[state.view][i];
+  $("title-"+i).textContent=title; $("unit-"+i).textContent=unit;
+  const canvas=$("chart-"+i), ctx=canvas.getContext("2d"), ratio=window.devicePixelRatio || 1;
+  canvas.setAttribute("aria-label",`${title}。使用左右方向键选定日期，对应绩效汇总表见下方。`);
+  const w=canvas.clientWidth, h=canvas.clientHeight;
+  if (!w || !h || !axisDates.length) return;
+  canvas.width=Math.round(w*ratio); canvas.height=Math.round(h*ratio); ctx.scale(ratio,ratio);
+  const font = '11px system-ui,"PingFang SC",sans-serif', p={l:54,r:12,t:12,b:27};
+  const start=axisDates[0].t, end=axisDates.at(-1).t, span=Math.max(end-start,86400000);
+  const dataY=activeSeries.flatMap(slice => slice ? slice.map(x=>x[prop]).filter(Number.isFinite) : []);
+  const lo=Math.min(baseline,...dataY), hi=Math.max(baseline,...dataY);
+  const step=niceStep(Math.max(hi-lo, prop==="equity"?.02:.004));
+  const min=Math.floor(lo/step+1e-9)*step;
+  const max=Math.max(min+step, Math.ceil(hi/step-1e-9)*step);
+  const x=t=>p.l+(t-start)/span*(w-p.l-p.r), y=v=>h-p.b-(v-min)/(max-min)*(h-p.t-p.b);
+  chartBounds[i]={x,start,span,width:w-p.l-p.r,left:p.l};
+  if (state.stage === "coverage") {
+    const edge = Date.parse("2026-04-03");
+    if (edge > start && edge < end) {
+      ctx.fillStyle="#f7ece2"; ctx.fillRect(x(edge),p.t,x(end)-x(edge),h-p.t-p.b);
+    }
+  }
+  ctx.font=font; ctx.textBaseline="middle"; ctx.textAlign="right";
+  for (let v=min;v<=max+step*1e-7;v+=step) {
+    ctx.strokeStyle="#e0e7e3"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(p.l,y(v)); ctx.lineTo(w-p.r,y(v)); ctx.stroke();
+    ctx.fillStyle="#52666a"; ctx.fillText(fmt(Math.abs(v)<1e-10?0:v),p.l-7,y(v));
+  }
+  ctx.textAlign="center";
+  const tickCount=w<405?4:6;
+  for (let n=0;n<tickCount;n++) {
+    const t=start+(end-start)*n/(tickCount-1);
+    ctx.textAlign=n===tickCount-1?"right":n===0?"left":"center";
+    ctx.fillText(dateLabel(new Date(t).toISOString().slice(0,10),span),x(t),h-10);
+  }
+  activeSeries.forEach((series,j) => {
+    if (!series || series[0][prop] == null) return;
+    ctx.strokeStyle=colors[j]; ctx.lineWidth=1.6; ctx.setLineDash(j ? [5,3] : []); ctx.beginPath();
+    series.forEach((point,index) => index ? ctx.lineTo(x(point.t),y(point[prop])) : ctx.moveTo(x(point.t),y(point[prop])));
+    ctx.stroke(); ctx.setLineDash([]);
+  });
+  const cursor=axisDates[caret], tooltip=$("tooltip-"+i);
+  tooltip.hidden=!cursor;
+  if (cursor) {
+    ctx.strokeStyle="#778c89"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(x(cursor.t),p.t); ctx.lineTo(x(cursor.t),h-p.b); ctx.stroke();
+    const items=activeSeries.map((series,j)=> {
+      if (!series || series[0][prop] == null) return null;
+      const point=series[nearest(series,cursor.t)];
+      ctx.fillStyle=colors[j]; ctx.beginPath();ctx.arc(x(point.t),y(point[prop]),3,0,Math.PI*2);ctx.fill();
+      return `${j?"B":"A"} ${fmt(point[prop])}`;
+    });
+    tooltip.textContent=[cursor.date,...items.filter(Boolean)].join("  ·  ");
+    tooltip.style.left=`${Math.max(2,Math.min(w-tooltip.offsetWidth-1,x(cursor.t)+8))}px`;
+  }
+}
+function nearest(items,t) {
+  let low=0,high=items.length-1;
+  while(low<high){const mid=Math.floor((low+high)/2);if(items[mid].t<t) low=mid+1;else high=mid;}
+  return low>0 && t-items[low-1].t<items[low].t-t ? low-1 : low;
+}
+function repaint() {plot(0);plot(1);}
+function interact() {
+  for (let i=0;i<2;i++) {
+    const canvas=$("chart-"+i);
+    canvas.addEventListener("pointermove",event=>{
+      const b=chartBounds[i];if(!b||!axisDates.length)return;
+      const x=event.clientX-canvas.getBoundingClientRect().left;
+      const n=nearest(axisDates,b.start+(x-b.left)/b.width*b.span);
+      if(caret!==n){caret=n;repaint();}
+    });
+    canvas.addEventListener("pointerleave",()=>{caret=-1;repaint();});
+    canvas.addEventListener("blur",()=>{caret=-1;repaint();});
+    canvas.addEventListener("keydown",event=>{
+      const moves={ArrowLeft:-1,ArrowRight:1,Home:-Infinity,End:Infinity};
+      if(!(event.key in moves)||!axisDates.length)return;
+      event.preventDefault(); caret=Math.min(axisDates.length-1,Math.max(0,caret+moves[event.key])); repaint();
+    });
+  }
+  let pending=false;
+  new ResizeObserver(()=>{if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;repaint();});}}).observe($("charts"));
+}
+function displayChart() {
+  const idx=data.costs.indexOf(state.cost);
+  const series=current.map(row=>seriesFor(row,idx));
+  const both=series.every(Boolean);
+  const one=series.some(Boolean);
+  const frequencies=["daily","weekly","monthly"];
+  const resolution=Math.max(...current.map(row=>row.book ? frequencies.indexOf(row.book.frequency) : 0));
+  const alignment=both && series[0][0].t===series[1][0].t && series[0].at(-1).t===series[1].at(-1).t;
+  const present=both && !alignment ? [null,null] : series;
+  if (resolution && alignment) {
+    const reference=series[current.findIndex(row=>row.book.frequency===frequencies[resolution])];
+    const referenceDates=new Set(reference.map(point=>point.t));
+    activeSeries=present.map(slice=>slice.filter(point=>referenceDates.has(point.t)));
+  } else activeSeries=present;
+  axisDates=(activeSeries[0]||activeSeries[1]||[]); caret=-1;
+  $("charts").hidden=!axisDates.length;
+  $("chart-empty").hidden=!!axisDates.length;
+  $("chart-empty").textContent=one ? "两组策略的结算区间不同。各自汇总指标见下方。" : "这两组规格在本版本中只有汇总指标。";
+  const missingMarks=state.view==="exposure" && current.some((row,i)=>activeSeries[i] && !row.book.hasCensored);
+  const text=state.view==="returns" ? "费用按选择的费率扣除。回撤从每日高水位计算。" : "敞口按日终绝对权重计。未盯市仓位的实际损益无法从这些结算数据观测。";
+  const status=["图表按日结算。","历史图表按每周及每月最后结算日采样。","历史图表按每月最后结算日采样。"][resolution];
+  $("chart-note").textContent=axisDates.length ? `${status}${text}${one&&!both?"仅一组规格有嵌入曲线。":""}${missingMarks?"部分早期账簿缺少日终未盯市字段。":""}` : "";
+  $("legend").replaceChildren();
+  current.forEach((row,i) => {
+    if (!activeSeries[i]) return;
+    const tag=document.createElement("span"), mark=document.createElement("i");
+    tag.className="tag";mark.className=i?"mark b":"mark";
+    tag.append(mark,`${i?"B":"A"} · ${strategyName(row)}`);$("legend").append(tag);
+  });
+  document.querySelectorAll("#views button").forEach(button=>button.setAttribute("aria-pressed",button.dataset.view===state.view));
+  repaint();
+}
+function update() {
+  const previousFocus=document.activeElement?.id;
+  prepare();
+  if (previousFocus) $(previousFocus)?.focus({preventScroll:true});
+  const mode = state.kind==="base" ? modes[state.mode] : "次本地收盘";
+  const dates = current.find(row=>row.book)?.book?.dates;
+  const range = dates == null ? "" : ` · ${data.dates[dates][0]} 至 ${data.dates[dates].at(-1)}`;
+  $("scope").textContent=`${mode} · ${state.kind==="implementation" && state.roll ? "计增量换月" : "计策略换手"} · 单边 ${state.cost} bp${range}`;
+  $("stress").hidden=state.stage!=="coverage";
+  showMetrics();showIntervals();showCoverage();displayChart();
+}
+async function load() {
+  const chars=atob($("embedded").textContent.trim());
+  const bytes=Uint8Array.from(chars,char=>char.charCodeAt(0));
+  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+  data=await new Response(stream).json();
+  $("load-status").hidden=true; $("dashboard").hidden=false;
+  document.querySelectorAll("#views button").forEach(button=>button.onclick=()=>{state.view=button.dataset.view;displayChart();});
+  interact();update();
+}
+load().catch(error=>{
+  console.error(error);
+  $("dashboard").hidden=true;$("load-status").hidden=false;
+  $("load-status").textContent="未能读取离线数据。请使用支持 gzip 解压的新版 Chrome、Firefox、Edge 或 Safari 打开。";
+});
+</script>
+</body>
+</html>

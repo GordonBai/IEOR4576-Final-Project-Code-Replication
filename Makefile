@@ -19,6 +19,6 @@ replicate:
 	$(PYTHON) scripts/03_replicate.py
 
 extend:
-	$(PYTHON) scripts/04_extend.py
+	$(PYTHON) scripts/04_extend.py $(EXTEND_ARGS)
 
 all: data features replicate test

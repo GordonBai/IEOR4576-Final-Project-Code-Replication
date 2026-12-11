@@ -51,14 +51,16 @@ def shared_family_decisions(mapping: pd.DataFrame, returns: pd.DataFrame) -> pd.
             overlap = returns[[retained, ticker]].dropna()
             if overlap.empty or not overlap[retained].eq(overlap[ticker]).all():
                 raise ValueError(f"Returns disagree for shared LSEG family {family}")
-            rows.append({
-                "lseg_contrcode": int(family),
-                "retained_ticker": retained,
-                "dropped_ticker": ticker,
-                "retained_pre_2000_returns": int(counts[retained]),
-                "dropped_pre_2000_returns": int(counts[ticker]),
-                "exact_return_overlap_count": len(overlap),
-            })
+            rows.append(
+                {
+                    "lseg_contrcode": int(family),
+                    "retained_ticker": retained,
+                    "dropped_ticker": ticker,
+                    "retained_pre_2000_returns": int(counts[retained]),
+                    "dropped_pre_2000_returns": int(counts[ticker]),
+                    "exact_return_overlap_count": len(overlap),
+                }
+            )
     return pd.DataFrame(rows)
 
 
@@ -96,8 +98,12 @@ def prepare_extension_inputs(
     stage_a = config.paths.output_dir / "features"
     mapping_path = config.paths.data_dir / "paper64_family_mapping_v3.csv"
     source_paths = (
-        config.paths.returns_path, config.paths.prices_path, config.paths.availability_path,
-        mapping_path, stage_a / "U_winsorized.parquet", stage_a / "daily_volatility.parquet",
+        config.paths.returns_path,
+        config.paths.prices_path,
+        config.paths.availability_path,
+        mapping_path,
+        stage_a / "U_winsorized.parquet",
+        stage_a / "daily_volatility.parquet",
     )
     signature = {
         "input_sha256": {str(path.name): _fingerprint(path) for path in source_paths},
@@ -124,11 +130,16 @@ def prepare_extension_inputs(
 
     historical = inputs.returns.index < FRESH_START
     rebuilt = build_stage_a_features(
-        inputs.returns, inputs.prices, inputs.availability, config.features,
+        inputs.returns,
+        inputs.prices,
+        inputs.availability,
+        config.features,
     )
     prefix = build_stage_a_features(
-        inputs.returns.loc[historical], inputs.prices.loc[historical],
-        inputs.availability.loc[historical], config.features,
+        inputs.returns.loc[historical],
+        inputs.prices.loc[historical],
+        inputs.availability.loc[historical],
+        config.features,
     )
     comparisons = {
         "U_winsorized": (rebuilt.u_winsorized, prefix.u_winsorized),
@@ -145,7 +156,10 @@ def prepare_extension_inputs(
             ) from error
         pd.testing.assert_frame_equal(
             full.loc[full.index.get_level_values("date") < FRESH_START],
-            truncated, check_exact=False, atol=1e-11, rtol=1e-10,
+            truncated,
+            check_exact=False,
+            atol=1e-11,
+            rtol=1e-10,
         )
 
     for variant, excluded in (("original", []), ("dedup", dropped)):
@@ -197,14 +211,19 @@ def export_historical_original(
 
 
 def _build_graph_year(
-    folder: Path, year: int, expected: dict[str, Any], config: ReplicationConfig,
+    folder: Path,
+    year: int,
+    expected: dict[str, Any],
+    config: ReplicationConfig,
 ) -> tuple[str, int, float, bool]:
     started = monotonic()
     shard = folder / "annual" / str(year)
     shard.mkdir(parents=True, exist_ok=True)
     manifest_path = shard / "manifest.json"
     names = [*graph_panel_names(config.graph.lookbacks), "diagnostics"]
-    existing = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
+    existing = (
+        json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
+    )
     if existing == expected and all((shard / f"{name}.parquet").exists() for name in names):
         return folder.name, year, monotonic() - started, True
 
@@ -212,7 +231,9 @@ def _build_graph_year(
     source_dates = u_panel.index.get_level_values("date").unique()
     dates = source_dates[(source_dates.year == year) & (source_dates >= FIRST_GRAPH_REQUEST)]
     dynamic = build_dynamic_network_features_rolling(
-        u_panel, dates, config.graph,
+        u_panel,
+        dates,
+        config.graph,
         reference_interval=config.graph.production_reference_interval,
         retain_lookback_features=True,
     )
@@ -242,7 +263,8 @@ def export_fresh_data_coverage(
     graph = panels.iloc[:, 0].unstack().reindex_like(returns).notna()
     labels = graph & build_next_day_scaled_target(returns, daily_vol).notna()
     execution = load_execution_calendar(
-        returns, config.paths.model_data_path,
+        returns,
+        config.paths.model_data_path,
         config.paths.data_dir.parent / "interim" / "futures_daily_clean.parquet",
     )
     data = {
@@ -254,10 +276,12 @@ def export_fresh_data_coverage(
     }
     counts = pd.DataFrame({f"{name}_assets": mask.sum(axis=1) for name, mask in data.items()})
     counts.loc[FRESH_START:].to_csv(output_dir / "fresh_daily_coverage.csv")
-    last_observations = pd.DataFrame({
-        f"last_{name}_date": mask.where(mask).apply(pd.Series.last_valid_index)
-        for name, mask in data.items()
-    })
+    last_observations = pd.DataFrame(
+        {
+            f"last_{name}_date": mask.where(mask).apply(pd.Series.last_valid_index)
+            for name, mask in data.items()
+        }
+    )
     for name, mask in [("graph", graph), ("graph_label", labels)]:
         last_observations[f"{name}_on_last_positive_volume_date"] = [
             pd.notna(day) and bool(mask.at[day, asset])
@@ -272,8 +296,8 @@ def _feature_agreement(reference: pd.DataFrame, comparison: pd.DataFrame) -> dic
     right = comparison.to_numpy()
     difference = left - right
     return {
-        "reference_rms": np.sqrt(np.mean(left ** 2)),
-        "rmse": np.sqrt(np.mean(difference ** 2)),
+        "reference_rms": np.sqrt(np.mean(left**2)),
+        "rmse": np.sqrt(np.mean(difference**2)),
         "p99_abs_difference": np.quantile(np.abs(difference), 0.99),
         "max_abs_difference": np.abs(difference).max(),
         "pooled_correlation": np.corrcoef(left.ravel(), right.ravel())[0, 1],
@@ -301,25 +325,29 @@ def export_shared_family_effect(
         }
         for period, mask in periods.items():
             if mask.any():
-                rows.append({
-                    "panel": name,
-                    "period": period,
-                    "common_asset_days": int(mask.sum()),
-                    **_feature_agreement(control.loc[mask], dedup.loc[mask]),
-                })
+                rows.append(
+                    {
+                        "panel": name,
+                        "period": period,
+                        "common_asset_days": int(mask.sum()),
+                        **_feature_agreement(control.loc[mask], dedup.loc[mask]),
+                    }
+                )
     pd.DataFrame(rows).to_csv(output_dir / "shared_family_feature_effect.csv", index=False)
 
 
 def _merge_variant(
-    output_dir: Path, variant: str, years: list[int], config: ReplicationConfig,
+    output_dir: Path,
+    variant: str,
+    years: list[int],
+    config: ReplicationConfig,
 ) -> None:
     folder = output_dir / variant
     source = config.paths.output_dir / "robustness_checkpoint"
     reference_index = None
     stats: dict[str, Any] = {}
     file_hashes = {
-        f"{name}.parquet": _fingerprint(folder / f"{name}.parquet")
-        for name in INPUT_NAMES
+        f"{name}.parquet": _fingerprint(folder / f"{name}.parquet") for name in INPUT_NAMES
     }
     reference_stats = []
     for name in [*graph_panel_names(config.graph.lookbacks), "diagnostics"]:
@@ -333,12 +361,14 @@ def _merge_variant(
             if name != "diagnostics":
                 historical = pd.concat(frames, verify_integrity=True).sort_index()
                 reference = original.loc[original_dates < FRESH_START]
-                reference_stats.append({
-                    "panel": name,
-                    "historical_asset_days": len(reference),
-                    "historical_dates": len(reference.index.get_level_values("date").unique()),
-                    **_feature_agreement(reference, historical),
-                })
+                reference_stats.append(
+                    {
+                        "panel": name,
+                        "historical_asset_days": len(reference),
+                        "historical_dates": len(reference.index.get_level_values("date").unique()),
+                        **_feature_agreement(reference, historical),
+                    }
+                )
             frames.append(original.loc[original_dates >= FRESH_START])
         panel = pd.concat(frames, verify_integrity=True)
         panel = panel.sort_index()
@@ -362,7 +392,9 @@ def _merge_variant(
         _write_parquet(panel, destination)
         file_hashes[destination.name] = _fingerprint(destination)
     if reference_stats:
-        pd.DataFrame(reference_stats).to_csv(folder / "historical_checkpoint_agreement.csv", index=False)
+        pd.DataFrame(reference_stats).to_csv(
+            folder / "historical_checkpoint_agreement.csv", index=False
+        )
     _write_json(
         {
             "status": "PASS",
@@ -402,18 +434,27 @@ def run_extension_graphs(
         raise ValueError(f"workers must be positive and variants selected from {VARIANTS}")
     baseline = GraphConfig()
     graph_settings = (
-        "lookbacks", "calendar_policy", "feature_ffill_limit",
-        "require_current_unfilled_features", "prototype_alpha", "prototype_beta",
-        "prototype_solver", "production_reference_interval",
+        "lookbacks",
+        "calendar_policy",
+        "feature_ffill_limit",
+        "require_current_unfilled_features",
+        "prototype_alpha",
+        "prototype_beta",
+        "prototype_solver",
+        "production_reference_interval",
     )
     if any(getattr(config.graph, name) != getattr(baseline, name) for name in graph_settings):
-        raise ValueError("The extension graph comparison requires the locked replication graph settings")
+        raise ValueError(
+            "The extension graph comparison requires the locked replication graph settings"
+        )
     prepare_extension_inputs(output_dir, config)
     export_historical_original(output_dir, config)
     if prepare_only:
         return
 
-    reference = pd.read_parquet(config.paths.output_dir / "robustness_checkpoint/ensemble_panel.parquet")
+    reference = pd.read_parquet(
+        config.paths.output_dir / "robustness_checkpoint/ensemble_panel.parquet"
+    )
     first_graph_year = reference.index.get_level_values("date").min().year
     config_values = config.to_dict()["graph"]
     years_by_variant = {}
@@ -425,8 +466,13 @@ def run_extension_graphs(
             for name in INPUT_NAMES:
                 source = output_dir / "original" / f"{name}.parquet"
                 _copy_parquet(source, folder / source.name)
-            if "original" not in variants and not (output_dir / "original" / "manifest.json").exists():
-                raise ValueError("Complete the original fresh graphs before merging the original control")
+            if (
+                "original" not in variants
+                and not (output_dir / "original" / "manifest.json").exists()
+            ):
+                raise ValueError(
+                    "Complete the original fresh graphs before merging the original control"
+                )
         u_path = folder / "U_winsorized.parquet"
         last_year = pd.read_parquet(folder / "returns.parquet").index.max().year
         if variant == "original_control":
@@ -454,7 +500,12 @@ def run_extension_graphs(
                 _merge_variant(output_dir, variant, years_by_variant[variant], config)
                 print(f"{variant} graph panels ready", flush=True)
             if ready and variant == "original" and pending.get("original_control") == 0:
-                _merge_variant(output_dir, "original_control", years_by_variant["original_control"], config)
+                _merge_variant(
+                    output_dir, "original_control", years_by_variant["original_control"], config
+                )
                 print("original_control graph panels ready", flush=True)
-    if all((output_dir / variant / "manifest.json").exists() for variant in ("original_control", "dedup")):
+    if all(
+        (output_dir / variant / "manifest.json").exists()
+        for variant in ("original_control", "dedup")
+    ):
         export_shared_family_effect(output_dir, config)

@@ -26,8 +26,7 @@ WEIGHTS = (0.0, 0.25, 0.5, 0.75, 1.0)
 
 def _fit_pair(x_mean, x_separate, y, rows):
     return tuple(
-        fit_predictor("ols", x[rows], y[rows], {}, 7, FitSettings())
-        for x in (x_mean, x_separate)
+        fit_predictor("ols", x[rows], y[rows], {}, 7, FitSettings()) for x in (x_mean, x_separate)
     )
 
 
@@ -58,7 +57,7 @@ def _contrast_geometry(own_mean, separate, y):
 def _decompose(y, mean, separate, weight):
     increment = separate - mean
     residual = y - mean
-    second_moment = (increment ** 2).mean()
+    second_moment = (increment**2).mean()
     alignment = 2 * (increment * residual).mean()
     return {
         "rows": len(y),
@@ -66,7 +65,7 @@ def _decompose(y, mean, separate, weight):
         "variance_penalty": second_moment,
         "residual_alignment": alignment,
         "incremental_slope": alignment / (2 * second_moment) if second_moment > 0 else np.nan,
-        "shrunk_delta_mse": weight ** 2 * second_moment - weight * alignment,
+        "shrunk_delta_mse": weight**2 * second_moment - weight * alignment,
     }
 
 
@@ -92,7 +91,9 @@ def diagnose(variant: str, blocks: tuple[str, ...], graph_dir: Path | None, outp
             weight = min(scores, key=scores.__getitem__)
             rows = split.development
             models = _fit_pair(x_mean, x_separate, target, rows)
-            geometry, coefficients = _contrast_geometry(x_mean[rows], x_separate[rows], target[rows])
+            geometry, coefficients = _contrast_geometry(
+                x_mean[rows], x_separate[rows], target[rows]
+            )
             adjacent = np.nan
             if previous_coefficients is not None:
                 denominator = np.linalg.norm(previous_coefficients) * np.linalg.norm(coefficients)
@@ -100,10 +101,13 @@ def diagnose(variant: str, blocks: tuple[str, ...], graph_dir: Path | None, outp
                     adjacent = (previous_coefficients @ coefficients) / denominator
             previous_coefficients = coefficients
             context = {
-                "fit_cutoff": block.fit_cutoff, "validation_start": str(split.validation_start.date()),
+                "fit_cutoff": block.fit_cutoff,
+                "validation_start": str(split.validation_start.date()),
                 "validation_increment_weight": weight,
-                "validation_mse_mean": scores[0.0], "validation_mse_shrunk": scores[weight],
-                "adjacent_contrast_coef_cosine": adjacent, **geometry,
+                "validation_mse_mean": scores[0.0],
+                "validation_mse_shrunk": scores[weight],
+                "adjacent_contrast_coef_cosine": adjacent,
+                **geometry,
             }
             fitted[block.fit_cutoff] = (models, rows, context)
 
@@ -118,14 +122,19 @@ def diagnose(variant: str, blocks: tuple[str, ...], graph_dir: Path | None, outp
             {"forecast": mean + weight * (separate - mean)},
             index=panel.target.index[test],
         ).to_parquet(
-            output / f"{variant}_{name}_shrunk_forecast.parquet", engine="pyarrow",
+            output / f"{variant}_{name}_shrunk_forecast.parquet",
+            engine="pyarrow",
         )
         test_stats = _decompose(target[test][labels], mean[labels], separate[labels], weight)
         development_stats = _decompose(
-            target[rows], *_forecast_pair(models, x_mean, x_separate, rows), weight,
+            target[rows],
+            *_forecast_pair(models, x_mean, x_separate, rows),
+            weight,
         )
         for sample, stats in (("development", development_stats), ("test", test_stats)):
-            diagnostics.append({"variant": variant, "block": name, "sample": sample, **context, **stats})
+            diagnostics.append(
+                {"variant": variant, "block": name, "sample": sample, **context, **stats}
+            )
 
     results = pd.DataFrame(diagnostics)
     results.to_csv(output / f"{variant}_{'_'.join(blocks)}_forecast_decomposition.csv", index=False)
@@ -140,7 +149,9 @@ def main() -> None:
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--variant", choices=VARIANTS, default="original")
     parser.add_argument("--blocks", nargs="+", choices=BLOCKS, default=HISTORICAL_BLOCKS)
-    parser.add_argument("--graph-dir", type=Path, help="explicitly select a materialized graph cache")
+    parser.add_argument(
+        "--graph-dir", type=Path, help="explicitly select a materialized graph cache"
+    )
     parser.add_argument("--output", type=Path, default=EXTENSION_DIR / "diagnostics" / "shrinkage")
     args = parser.parse_args()
     if any(block not in HISTORICAL_BLOCKS for block in args.blocks) and args.graph_dir is None:

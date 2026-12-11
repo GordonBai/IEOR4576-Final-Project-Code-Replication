@@ -1,4 +1,5 @@
 """Paired moving-block uncertainty for the predeclared OOS contrasts."""
+
 from __future__ import annotations
 
 import numpy as np
@@ -58,11 +59,16 @@ def paired_score(left, right, blocks, length=20):
     daily["sse"] -= right.sse
     daily["high_sse"] -= right.high_sse
     ds, n, hs, hn = block_sums(daily, _folds(daily.index, blocks), length=length).T
-    result = [_interval("delta_mse", ds/n, int(n[0]))]
+    result = [_interval("delta_mse", ds / n, int(n[0]))]
     if (hn > 0).all() and (n > hn).all():
         high, low = hs / hn, (ds - hs) / (n - hn)
-        result.extend([_interval("delta_mse_high", high, int(hn[0])), _interval("delta_mse_low", low, int(n[0]-hn[0])),
-                       _interval("high_minus_low_delta_mse", high-low, int(n[0]))])
+        result.extend(
+            [
+                _interval("delta_mse_high", high, int(hn[0])),
+                _interval("delta_mse_low", low, int(n[0] - hn[0])),
+                _interval("high_minus_low_delta_mse", high - low, int(n[0])),
+            ]
+        )
     return result
 
 
@@ -71,46 +77,92 @@ def paired_returns(left, right, blocks, length=20):
         raise ValueError("Portfolio comparison requires identical settlement dates")
     dates = left.index
     x, y = left.to_numpy(), right.to_numpy()
-    vals = np.column_stack((x, x*x, y, y*y, np.ones(len(x))))
+    vals = np.column_stack((x, x * x, y, y * y, np.ones(len(x))))
     sx, sxx, sy, syy, n = block_sums(vals, _folds(dates, blocks), length=length).T
+
     def sharpe(s, ss):
         sd = np.sqrt(np.maximum(ss - s * s / n, 0) / (n - 1))
         return np.sqrt(252) * s / n / sd
-    return [_interval("delta_net_sharpe", sharpe(sx, sxx) - sharpe(sy, syy), len(x)),
-            _interval("delta_annual_mean", 252 * (sx-sy)/n, len(x))]
+
+    return [
+        _interval("delta_net_sharpe", sharpe(sx, sxx) - sharpe(sy, syy), len(x)),
+        _interval("delta_annual_mean", 252 * (sx - sy) / n, len(x)),
+    ]
 
 
-def run_inference(stage, variants=("original",), models=("ols","xgb","rf","ft")):
+def run_inference(stage, variants=("original",), models=("ols", "xgb", "rf", "ft")):
     location = EXTENSION_DIR / "evaluation" / stage
     rows = []
     blocks = STAGES[stage]
-    def compare(variant, a, b, name, inference="both", lag="next_close", apply_gate=("sign","sign")):
-        left = location / Candidate(variant,*a,7).location
-        right = location / Candidate(variant,*b,7).location
+
+    def compare(
+        variant, a, b, name, inference="both", lag="next_close", apply_gate=("sign", "sign")
+    ):
+        left = location / Candidate(variant, *a, 7).location
+        right = location / Candidate(variant, *b, 7).location
         if not ((left / "scores.parquet").exists() and (right / "scores.parquet").exists()):
             return
         descriptor = dict(stage=stage, variant=variant, comparison=name, seed=7)
-        if inference in ("both","scores"):
-            for item in paired_score(pd.read_parquet(left/"scores.parquet"), pd.read_parquet(right/"scores.parquet"), blocks):
+        if inference in ("both", "scores"):
+            for item in paired_score(
+                pd.read_parquet(left / "scores.parquet"),
+                pd.read_parquet(right / "scores.parquet"),
+                blocks,
+            ):
                 rows.append(dict(**descriptor, execution="", cost_bps=np.nan, **item))
-        if inference in ("both","returns"):
+        if inference in ("both", "returns"):
             file_l = left / apply_gate[0] / lag / "ledger.parquet"
             file_r = right / apply_gate[1] / lag / "ledger.parquet"
             if file_l.exists() and file_r.exists():
                 dl, dr = pd.read_parquet(file_l), pd.read_parquet(file_r)
-                for c in (0,1,2):
-                    for item in paired_returns(net_returns(dl,c),net_returns(dr,c),blocks):
+                for c in (0, 1, 2):
+                    for item in paired_returns(net_returns(dl, c), net_returns(dr, c), blocks):
                         rows.append(dict(**descriptor, execution=lag, cost_bps=c, **item))
+
     for variant in variants:
         for model in models:
-            for a,b in (("separate48","mean16"),("mean16","ensemble16"),("separate48","ensemble16")):
-                compare(variant,(model,a),(model,b),f"{model} {a} - {b}")
+            for a, b in (
+                ("separate48", "mean16"),
+                ("mean16", "ensemble16"),
+                ("separate48", "ensemble16"),
+            ):
+                compare(variant, (model, a), (model, b), f"{model} {a} - {b}")
             if model != "ols":
-                for x in ("ensemble16","mean16","separate48"):
-                    compare(variant,(model,x),("ols",x),f"{x} {model} - ols")
-        for a,b in (("peer16","own8"),("mean16","peer16"),("mean16","own8")):
-            compare(variant,("ols",a),("ols",b),f"ols {a} - {b}")
-        for gate in ("amplitude","sign"):
-            compare(variant,("ols","mean16"),("ols","mean16"),f"vote - {gate}",inference="returns",apply_gate=("vote",gate))
+                for x in ("ensemble16", "mean16", "separate48"):
+                    compare(variant, (model, x), ("ols", x), f"{x} {model} - ols")
+        for inputs in ("own8", "gmom8", "ensemble16", "mean16", "separate48", "peer16"):
+            source = location / Candidate(variant, "ols", inputs, 7).location / "sign"
+            lfile, rfile = (
+                source / "next_close" / "ledger.parquet",
+                source / "close" / "ledger.parquet",
+            )
+            if lfile.exists() and rfile.exists():
+                delayed, immediate = pd.read_parquet(lfile), pd.read_parquet(rfile)
+                for cost in (0, 1, 2):
+                    for stat in paired_returns(
+                        net_returns(delayed, cost), net_returns(immediate, cost), blocks
+                    ):
+                        rows.append(
+                            dict(
+                                stage=stage,
+                                variant=variant,
+                                comparison=f"ols {inputs} next_close - close",
+                                seed=7,
+                                execution="clock contrast",
+                                cost_bps=cost,
+                                **stat,
+                            )
+                        )
+        for a, b in (("peer16", "own8"), ("mean16", "peer16"), ("mean16", "own8")):
+            compare(variant, ("ols", a), ("ols", b), f"ols {a} - {b}")
+        for gate in ("amplitude", "sign"):
+            compare(
+                variant,
+                ("ols", "mean16"),
+                ("ols", "mean16"),
+                f"vote - {gate}",
+                inference="returns",
+                apply_gate=("vote", gate),
+            )
     if rows:
-        save_frame(pd.DataFrame(rows), EXTENSION_DIR/"tables"/f"{stage}_paired.csv")
+        save_frame(pd.DataFrame(rows), EXTENSION_DIR / "tables" / f"{stage}_paired.csv")

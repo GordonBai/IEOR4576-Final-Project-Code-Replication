@@ -21,6 +21,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+extension = ["xgboost>=3.2,<4", "torch>=2.5,<3", "joblib>=1.3"]
 dev = ["pytest>=8", "ruff>=0.6", "jupyter>=1", "nbformat>=5"]
 
 [tool.setuptools]

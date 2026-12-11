@@ -9,16 +9,21 @@ from network_momentum.extension_graphs import _build_graph_year, shared_family_d
 
 def test_shared_proxy_representative_uses_only_coverage_before_first_test():
     dates = pd.to_datetime(["1999-12-30", "1999-12-31", "2000-01-03", "2000-01-04"])
-    returns = pd.DataFrame({
-        "A": [0.02, np.nan, np.nan, np.nan],
-        "B": [0.02, np.nan, 0.08, 0.09],
-        "C": [0.03, 0.02, 0.05, np.nan],
-    }, index=dates)
-    mapping = pd.DataFrame({
-        "paper_ticker": ["A", "B", "C"],
-        "lseg_contrcode": [10, 10, 20],
-        "mapping_type": ["shared_family_proxy", "shared_family_proxy", "single"],
-    })
+    returns = pd.DataFrame(
+        {
+            "A": [0.02, np.nan, np.nan, np.nan],
+            "B": [0.02, np.nan, 0.08, 0.09],
+            "C": [0.03, 0.02, 0.05, np.nan],
+        },
+        index=dates,
+    )
+    mapping = pd.DataFrame(
+        {
+            "paper_ticker": ["A", "B", "C"],
+            "lseg_contrcode": [10, 10, 20],
+            "mapping_type": ["shared_family_proxy", "shared_family_proxy", "single"],
+        }
+    )
     decisions = shared_family_decisions(mapping, returns)
     assert decisions["retained_ticker"].tolist() == ["A"]
     assert decisions["dropped_ticker"].tolist() == ["B"]

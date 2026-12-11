@@ -13,14 +13,18 @@ def _panel(dates: pd.DatetimeIndex) -> ext.ExtensionPanel:
     index = pd.MultiIndex.from_product((dates, assets), names=("date", "asset"))
     own = pd.DataFrame(
         np.arange(len(index) * 8, dtype=float).reshape(-1, 8),
-        index=index, columns=[f"feature_{number}" for number in range(8)],
+        index=index,
+        columns=[f"feature_{number}" for number in range(8)],
     )
     returns = pd.DataFrame(0.1, index=dates, columns=assets)
     returns.loc[dates[3], "A"] = np.nan
     volatility = pd.DataFrame(0.5, index=dates, columns=assets)
     return ext.build_extension_panel(
-        own, own + 99, {days: own + i for i, days in enumerate(ext.LOOKBACKS)},
-        returns, volatility,
+        own,
+        own + 99,
+        {days: own + i for i, days in enumerate(ext.LOOKBACKS)},
+        returns,
+        volatility,
     )
 
 
@@ -75,8 +79,12 @@ def test_two_recent_blocks_share_one_frozen_fit(tmp_path) -> None:
     late = pd.bdate_range("2025-12-29", "2026-01-07")
     panel = _panel(early.append(late))
     ext.run_model_comparison(
-        panel, variant="original", models=("ols",), inputs=("mean16",),
-        blocks=("2023-2025", "2026"), root=tmp_path,
+        panel,
+        variant="original",
+        models=("ols",),
+        inputs=("mean16",),
+        blocks=("2023-2025", "2026"),
+        root=tmp_path,
     )
     output = tmp_path / "predictions/original/ols/mean16/seed_7"
     first = json.loads((output / "2023-2025.json").read_text())
@@ -93,8 +101,12 @@ def test_two_recent_blocks_share_one_frozen_fit(tmp_path) -> None:
     damaged = output / "2026.parquet"
     damaged.write_bytes(b"interrupted prediction")
     ext.run_model_comparison(
-        panel, variant="original", models=("ols",), inputs=("mean16",),
-        blocks=("2026",), root=tmp_path,
+        panel,
+        variant="original",
+        models=("ols",),
+        inputs=("mean16",),
+        blocks=("2026",),
+        root=tmp_path,
     )
     pd.testing.assert_frame_equal(prediction, pd.read_parquet(damaged))
     repaired_metadata = json.loads((output / "2026.json").read_text())

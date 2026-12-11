@@ -34,8 +34,7 @@ The scripts are the official reproducible entry points:
    causal winsorization and validated `U_t`.
 3. `scripts/03_replicate.py` runs the walk-forward replication and saves the
    paper tables and figures.
-4. `scripts/04_extend.py` runs lightweight graph/model prototypes separately
-   from the reported replication.
+4. `scripts/04_extend.py` runs the multi-scale extension, holdout, transaction-cost ledgers and paired comparisons. `--mode prototype` preserves the lightweight prototype command.
 
 ## Repository map
 
@@ -98,3 +97,22 @@ For methodology, data flow, timing rules and artifact definitions, see
 [`report/ARCHITECTURE.md`](report/ARCHITECTURE.md). For the exact
 completion and remaining fidelity boundaries, see
 [`report/REPLICATION_STATUS.md`](report/REPLICATION_STATUS.md).
+
+## Multi-scale and execution extension
+
+The extension compares three aggregation schemes on the same asset-date observations, rebuilds the graphs after removing shared-family proxies, tests the timing of executable targets and charges the actual changes of simulated futures exposure. The historical model grid covers 2000–2022. The frozen 2023–2025 validation and the 2026 coverage stress use pre-2023 fits. The complete run requires the locked local data and replication feature checkpoint described above.
+
+```bash
+python -m pip install -e '.[dev,extension]'
+make extend EXTEND_ARGS='--mode linear --stage history'
+make extend EXTEND_ARGS='--mode full --stage all --workers 6'
+```
+
+Individual stage scripts accept `--help`. Fit metadata, forecasts, costs, date-level scores and paired confidence intervals are saved under `results/extension/`. Completed model searches and annual graph shards can be reused. Use `--graph-python` to select the pinned solver environment. The [experiment record](report/extension/ITERATIONS.md), [graph data conventions](report/extension/GRAPH_DATA_METHOD.md) and [trading ledger](report/extension/LEDGER.md) specify the data, clock and cost assumptions.
+
+For the exact software versions of this study, install [model requirements](configs/extension-model-requirements.txt) into a Python 3.12 environment and [graph requirements](configs/extension-graph-requirements.txt) into a separate Python 3.13 environment. Run Make from the project root to make the local package importable. The graph build requires the existing local locked WRDS/LSEG inputs and historical graph checkpoint. The model environment also supports running directly from completed graph files. On macOS the neural network used MPS. Hardware and numerical library changes can affect optimizer trajectories.
+
+```bash
+make extend PYTHON=/path/to/model-env/bin/python EXTEND_ARGS='--graph-python /path/to/graph-env/bin/python --mode full --stage all'
+make test PYTHON=/path/to/graph-env/bin/python
+```

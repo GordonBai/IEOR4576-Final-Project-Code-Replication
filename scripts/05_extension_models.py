@@ -24,12 +24,16 @@ def main() -> None:
     parser.add_argument("--inputs", nargs="+", choices=INPUTS, default=INPUTS)
     parser.add_argument("--blocks", nargs="+", choices=BLOCKS, default=HISTORICAL_BLOCKS)
     parser.add_argument("--seeds", nargs="+", type=int, choices=FINAL_SEEDS, default=FINAL_SEEDS)
-    parser.add_argument("--graph-dir", type=Path, help="explicitly select a materialized graph cache")
+    parser.add_argument(
+        "--graph-dir", type=Path, help="explicitly select a materialized graph cache"
+    )
     parser.add_argument("--root", type=Path, default=EXTENSION_DIR)
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--ft-device", choices=("auto", "cpu", "mps", "cuda"), default="auto")
     parser.add_argument(
-        "--profile", choices=("full", "smoke"), default="full",
+        "--profile",
+        choices=("full", "smoke"),
+        default="full",
         help="smoke uses one short candidate per fit and writes under ROOT/smoke",
     )
     args = parser.parse_args()
@@ -44,8 +48,13 @@ def main() -> None:
         flush=True,
     )
     run_model_comparison(
-        panel, variant=args.variant, models=tuple(args.models), inputs=tuple(args.inputs),
-        blocks=tuple(args.blocks), seeds=tuple(args.seeds), root=args.root,
+        panel,
+        variant=args.variant,
+        models=tuple(args.models),
+        inputs=tuple(args.inputs),
+        blocks=tuple(args.blocks),
+        seeds=tuple(args.seeds),
+        root=args.root,
         settings=FitSettings(workers=args.workers, ft_device=args.ft_device, profile=args.profile),
     )
 

@@ -1,4 +1,5 @@
 """Interpretable controls for the multiscale network experiment."""
+
 from __future__ import annotations
 
 import os
@@ -13,7 +14,12 @@ from sklearn.pipeline import make_pipeline
 
 from .paths import ARTIFACTS_DIR, EXTENSION_DIR, PROCESSED_DATA_DIR
 from .robustness import paper_asset_classes
-from .extension_models import BLOCKS as MODEL_BLOCKS, chronological_split, load_extension_panel, test_rows
+from .extension_models import (
+    BLOCKS as MODEL_BLOCKS,
+    chronological_split,
+    load_extension_panel,
+    test_rows,
+)
 
 WINDOWS = (252, 504, 756, 1008, 1260)
 BLOCKS = {name: (block.signal_start, block.signal_end) for name, block in MODEL_BLOCKS.items()}
@@ -79,7 +85,9 @@ def run_controls(variant: str, recent: bool = False) -> None:
     realized = panel.realization
     y = panel.target.to_numpy()
     own = panel.inputs["separate48"].iloc[:, :8]
-    peers = class_peer_features(own, pd.read_csv(PROCESSED_DATA_DIR / "paper64_family_mapping_v3.csv"))
+    peers = class_peer_features(
+        own, pd.read_csv(PROCESSED_DATA_DIR / "paper64_family_mapping_v3.csv")
+    )
     x_own = own.to_numpy()
     x_peer = np.column_stack((x_own, peers.to_numpy()))
     z = np.split(panel.inputs["separate48"].iloc[:, 8:].to_numpy(), len(WINDOWS), axis=1)
@@ -110,22 +118,44 @@ def run_controls(variant: str, recent: bool = False) -> None:
         feature_scale[feature_scale == 0] = 1
         divergence = np.sqrt(np.mean(np.square(difference / feature_scale), axis=1))
         cutoff = np.quantile(divergence[dev], 0.75)
-        diagnostics = pd.DataFrame({
-            "mean16_forecast": full_mean, "window_votes": vote_count,
-            "vote_gate": vote_count >= 4, "amplitude_gate": np.abs(full_mean) >= amplitude_threshold,
-            "divergence": divergence[test], "high_divergence": divergence[test] >= cutoff,
-        }, index=idx[test])
+        diagnostics = pd.DataFrame(
+            {
+                "mean16_forecast": full_mean,
+                "window_votes": vote_count,
+                "vote_gate": vote_count >= 4,
+                "amplitude_gate": np.abs(full_mean) >= amplitude_threshold,
+                "divergence": divergence[test],
+                "high_divergence": divergence[test] >= cutoff,
+            },
+            index=idx[test],
+        )
         out = EXTENSION_DIR / "mechanism" / variant
         save_frame(diagnostics, out / f"{block}.parquet")
-        save_frame(pd.DataFrame([{
-            "block": block, "development_dates": len(unique_dev), "development_rows": dev.sum(),
-            "validation_start": val_start, "last_train_realization": realized[inner].max(),
-            "last_development_realization": realized[dev].max(), "validation_rows": validation.sum(),
-            "validation_vote_fraction": approval, "amplitude_threshold": amplitude_threshold,
-            "disagreement_cutoff": cutoff, "first_signal": dates[test].min(), "last_signal": dates[test].max(),
-        }]), out / f"{block}_calibration.csv")
+        save_frame(
+            pd.DataFrame(
+                [
+                    {
+                        "block": block,
+                        "development_dates": len(unique_dev),
+                        "development_rows": dev.sum(),
+                        "validation_start": val_start,
+                        "last_train_realization": realized[inner].max(),
+                        "last_development_realization": realized[dev].max(),
+                        "validation_rows": validation.sum(),
+                        "validation_vote_fraction": approval,
+                        "amplitude_threshold": amplitude_threshold,
+                        "disagreement_cutoff": cutoff,
+                        "first_signal": dates[test].min(),
+                        "last_signal": dates[test].max(),
+                    }
+                ]
+            ),
+            out / f"{block}_calibration.csv",
+        )
         for name, design in (("peer16", x_peer), ("own8", x_own)):
             forecast = _fit(design, y, dev).predict(design[test])
             output = EXTENSION_DIR / "predictions" / variant / "ols" / name / "seed_7"
-            save_frame(pd.DataFrame({"forecast": forecast}, index=idx[test]), output / f"{block}.parquet")
+            save_frame(
+                pd.DataFrame({"forecast": forecast}, index=idx[test]), output / f"{block}.parquet"
+            )
         print(f"{variant} {block}: {len(test):,} forecasts and two directional gates", flush=True)

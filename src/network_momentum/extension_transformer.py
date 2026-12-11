@@ -25,7 +25,10 @@ class TransformerBlock(nn.Module):
         self.attention = nn.MultiheadAttention(WIDTH, 4, dropout=dropout, batch_first=True)
         self.feed_forward_norm = nn.LayerNorm(WIDTH)
         self.feed_forward = nn.Sequential(
-            nn.Linear(WIDTH, 128), nn.GELU(), nn.Dropout(dropout), nn.Linear(128, WIDTH),
+            nn.Linear(WIDTH, 128),
+            nn.GELU(),
+            nn.Dropout(dropout),
+            nn.Linear(128, WIDTH),
         )
 
     def forward(self, tokens: torch.Tensor, *, cls_only: bool = False) -> torch.Tensor:
@@ -47,7 +50,7 @@ class NumericTransformer(nn.Module):
         self.feature_bias = nn.Parameter(torch.empty(n_features, WIDTH))
         self.cls_token = nn.Parameter(torch.empty(1, 1, WIDTH))
         for parameter in (self.feature_weight, self.feature_bias, self.cls_token):
-            nn.init.uniform_(parameter, -(WIDTH ** -0.5), WIDTH ** -0.5)
+            nn.init.uniform_(parameter, -(WIDTH**-0.5), WIDTH**-0.5)
         self.first = TransformerBlock(dropout)
         self.second = TransformerBlock(dropout)
         self.head = nn.Sequential(nn.LayerNorm(WIDTH), nn.GELU(), nn.Linear(WIDTH, 1))
@@ -85,7 +88,10 @@ def predict_transformer(model: NumericTransformer, values: np.ndarray) -> np.nda
 
 
 def restore_transformer(
-    state: dict[str, torch.Tensor], n_features: int, dropout: float, device: str,
+    state: dict[str, torch.Tensor],
+    n_features: int,
+    dropout: float,
+    device: str,
 ) -> NumericTransformer:
     model = NumericTransformer(n_features, dropout)
     model.load_state_dict(state)
@@ -112,8 +118,10 @@ def fit_transformer(
         group = no_decay if name in protected or parameter.ndim == 1 else decay
         group.append(parameter)
     optimizer = torch.optim.AdamW(
-        [{"params": decay, "weight_decay": parameters["weight_decay"]},
-         {"params": no_decay, "weight_decay": 0.0}],
+        [
+            {"params": decay, "weight_decay": parameters["weight_decay"]},
+            {"params": no_decay, "weight_decay": 0.0},
+        ],
         lr=parameters["learning_rate"],
     )
     xs = _tensor(train_x, device)

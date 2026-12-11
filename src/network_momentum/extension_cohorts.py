@@ -48,8 +48,10 @@ def evaluate_cohorts(
     if start is None:
         start = wide.index.min()
     left = market.dates.searchsorted(pd.Timestamp(start), side="left")
-    right = len(market.dates) if end is None else market.dates.searchsorted(
-        pd.Timestamp(end), side="right"
+    right = (
+        len(market.dates)
+        if end is None
+        else market.dates.searchsorted(pd.Timestamp(end), side="right")
     )
     if right <= left:
         raise ValueError("The requested horizon has no market dates.")
@@ -92,9 +94,7 @@ def evaluate_cohorts(
         pretrade = sleeves.sum(axis=0)
         closed_commitment = ~can_fill & ((sleeves != 0.0).any(axis=0) | (pending != 0.0))
         target_count = np.count_nonzero(eligible[i] | closed_commitment)
-        target = np.where(
-            eligible[i], directions[i] * unit_weights[i] / max(1, target_count), 0.0
-        )
+        target = np.where(eligible[i], directions[i] * unit_weights[i] / max(1, target_count), 0.0)
 
         if liquidate_at_end and i == len(dates) - 1:
             sleeves[:, fill_assets] = 0.0
