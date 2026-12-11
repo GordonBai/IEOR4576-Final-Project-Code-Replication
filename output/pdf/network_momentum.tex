@@ -1,0 +1,362 @@
+% Standalone manuscript. Run pdflatex network_momentum.tex twice, or latexmk -pdf.
+% All figures are vector drawings. The coordinates come from the paper's stored
+% forecast, portfolio and settlement tables at research commit 3160f88.
+\documentclass[10pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[letterpaper,left=.91in,right=.91in,top=.88in,bottom=.85in,
+  headheight=20pt,headsep=15pt,footskip=26pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{newtxtext,newtxmath}
+\usepackage[scale=.95]{sourcesanspro}
+\usepackage{microtype,booktabs,array,xcolor,graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage{fancyhdr,titlesec,caption}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{hyperref}
+\definecolor{ink}{HTML}{152B40}
+\definecolor{sea}{HTML}{006F68}
+\definecolor{ocher}{HTML}{A94D1E}
+\definecolor{muted}{HTML}{44576A}
+\definecolor{grid}{HTML}{CBD5DB}
+\hypersetup{colorlinks=true,linkcolor=sea,citecolor=sea,urlcolor=sea,
+ pdftitle={Network Momentum in Futures Markets},
+ pdfsubject={Graph aggregation, execution timing, and missing settlements},
+ pdfauthor={Yihan Bai, Tianhao Ye, Zhenhao Li},
+ pdfkeywords={network momentum, futures, forecast evaluation, execution, settlement risk}}
+\urlstyle{same}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\small\bfseries\color{ink}Network momentum in futures markets}
+\fancyhead[R]{\sffamily\small\color{muted}Bai, Ye, and Li}
+\fancyfoot[L]{\sffamily\footnotesize\color{muted}Columbia University \quad IEOR 4576 \enspace / \enspace Data-Driven Methods in Finance}
+\fancyfoot[R]{\sffamily\small\bfseries\color{ink}\thepage}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{grid}\leaders\hrule height .55pt\hfill}}
+\fancypagestyle{first}{\fancyhead[L]{\sffamily\small\bfseries\color{ink}IEOR 4576 \quad Data-Driven Methods in Finance}
+\fancyhead[R]{\sffamily\small\color{muted}December 2026}}
+\titleformat{\section}{\sffamily\bfseries\color{ink}\fontsize{15}{17}\selectfont}{\thesection}{.65em}{}
+\titleformat{\subsection}{\sffamily\bfseries\color{ink}\fontsize{11.8}{13.4}\selectfont}{\thesubsection}{.6em}{}
+\titlespacing*{\section}{0pt}{9pt plus 1pt}{4pt}
+\titlespacing*{\subsection}{0pt}{6pt plus 1pt}{2.5pt}
+\captionsetup{format=plain,labelfont={bf,color=sea},labelsep=period,font={sf,small},
+ justification=raggedright,singlelinecheck=false,hypcap=false,skip=4pt}
+\newcommand{\tcap}[2]{\par\vspace{4pt}{\captionof{table}{\textbf{#1}}\label{#2}}\vspace{1pt}}
+\newcommand{\fcap}[2]{\par{\captionof{figure}{#1}\label{#2}}}
+\newcommand{\note}[1]{\par\vspace{1.5pt}{\color{muted}\fontsize{9.1}{10.9}\selectfont #1\par}\vspace{2.5pt}}
+\newcommand{\tbl}{\fontsize{9.65}{11.3}\selectfont\renewcommand{\arraystretch}{1.06}}
+\newcommand{\term}[1]{\textbf{\color{ink}#1}}
+\newcommand{\sr}{\mathrm{SR}}
+\newcommand{\mse}{\mathrm{MSE}}
+\newcommand{\own}{\mathrm{O}}
+\newcommand{\headrow}{\sffamily\bfseries}
+\newcommand{\paperref}[2]{\href{#1}{#2}}
+\newcommand{\bodyfont}{\fontsize{10.65}{13.15}\selectfont}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4.3pt plus .4pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\setlength{\abovedisplayshortskip}{3pt}
+\setlength{\belowdisplayshortskip}{4pt}
+\setlength{\emergencystretch}{1.35em}
+\setlength{\bibsep}{1.5pt}
+\setlength{\tabcolsep}{4pt}
+\raggedbottom
+\begin{document}
+\bodyfont
+\thispagestyle{first}
+
+{\rmfamily\bfseries\fontsize{26.5}{29}\selectfont\color{ink}Network Momentum in Futures Markets\par}
+{\sffamily\fontsize{15}{17}\selectfont\color{sea}Graph aggregation, execution timing, and missing settlements\par}
+\vspace{2pt}
+{\fontsize{12.1}{14.3}\selectfont Yihan Bai \hspace{1.8em} Tianhao Ye \hspace{1.8em} Zhenhao Li\par}
+{\sffamily\small\color{muted}Department of Industrial Engineering and Operations Research, Columbia University\par}
+\vspace{3pt}
+{\fontsize{10.25}{12.55}\selectfont
+\term{Abstract.} Can a futures trader exploit momentum in related markets after observing the prices used to construct the signal? Using a different data source, we estimate a volatility-scaled Sharpe ratio of 1.499 for network momentum, close to the published 1.511. Across five historical test blocks, estimating separate effects for five graph windows raises pooled forecast error in all ten matched comparisons. Delaying execution by one local settlement cuts the unscaled, gross Sharpe of the network-only strategy from 1.437 to 0.646. In a prespecified 2023--2025 test, training on post-execution returns raises five-session net Sharpe by 0.162, with a 95\% interval of $[-0.012,0.360]$. The corresponding gain using only own-market features is 0.235. We derive bounds on relative performance when two portfolios share missing terminal prices. An exploratory maturity screen stabilizes the timing comparison, while the ranking of network and own-market forecasts remains sensitive to unresolved prices.\par}
+{\sffamily\small\color{muted}\textbf{Keywords}\quad Futures \enspace / \enspace Network momentum \enspace / \enspace Forecast evaluation \enspace / \enspace Settlement risk\par}
+
+\section{Introduction}
+A trend in one market may predict another market's return. A trader must first observe the signal and then enter the second market. We examine how the value of a forecast depends on the way the model combines networks, the interval it predicts, and the valuation of positions that outlive their price series.
+
+\subsection{Related evidence and research questions}
+Time-series momentum uses an instrument's own return history \citep{mop}. Pu et al.\ \citep{pu} learn links from similar momentum histories and propagate signals across futures. Li and Ferreira \citep{li} combine several lead--lag windows and allow a day for execution, with costs based on market spreads. Man AHL's simulations show how turnover raises the cost of faster trend signals \citep{man}. We hold the traded panel fixed within each comparison and ask whether separate window coefficients improve forecasts and whether aligning forecasts with execution helps a network more than an own-market model.
+
+\tcap{Replication of the 2000--2022 futures strategies}{tab:rep}
+{\tbl\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+&\multicolumn{2}{c}{Raw Sharpe}&\multicolumn{2}{c}{Scaled Sharpe}&\multicolumn{2}{c}{Scaled mean (\% p.a.)}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Strategy & Paper & Replication & Paper & Replication & Paper & Replication\\
+\midrule
+Own-market regression &0.943&1.363&1.128&1.442&16.5&22.49\\
+Network only (GMOM) &1.363&1.430&1.511&1.499&22.2&23.23\\
+Joint regression &1.403&1.517&1.536&1.583&22.6&24.64\\
+Average of directions &1.286&1.452&1.493&1.545&21.9&24.04\\
+\bottomrule
+\end{tabular*}\par}
+\note{The reference values come from Table 1 of Pu et al.\ \citep{pu}. Scaling targets 15\% annual portfolio volatility. All entries use the original same-close research convention before fees. Annual means are arithmetic.}
+
+The network's scaled Sharpe advantage over the own-market benchmark shrinks from 0.383 to 0.057, largely because the benchmark performs better in our sample. We therefore compare the two forecasts on identical dates under a common trading rule.
+
+We also test whether missing prices can reverse a ranking. Two portfolios must receive the same settlement for a given contract, so their relative exposure determines which rankings are feasible.
+
+\note{\textbf{Replication materials.} The \href{https://github.com/GordonBai/IEOR4576-Final-Project-Code-Replication/tree/3160f88c4c32348a4a9badf2a24b5e57d934387e}{code, experiment logs, and result tables} correspond to revision \texttt{3160f88}. Rebuilding the analysis requires licensed LSEG data and the replication feature checkpoint.}
+
+\newpage
+\section{Data and methodology}
+\subsection{Contract histories and the information set}
+We use daily LSEG futures settlements from WRDS for January 2, 1990 through October 28, 2026. The panel maps 67 contract families to the 64 tickers in Pu et al.\ across commodities, equity indices, fixed income, and currencies. Some series join predecessor and successor families. Others share a proxy. We retain the original mapping for replication and separately rebuild the graphs after removing two redundant proxies.
+
+At a linked roll we multiply earlier prices by the ratio of new to old settlements observed on the same boundary date. We leave 29 unresolved roll transitions as breaks. A price after a break starts a new return segment. This construction preserves within-segment percentage changes. The data represent one vendor snapshot, so the procedure cannot establish when vendors revised historical prices or contract metadata.
+
+For each asset $i$, let $\sigma_{it}$ denote the daily exponentially weighted standard deviation of simple returns with span 60. Five features divide trailing compounded returns over $d\in\{1,21,63,126,252\}$ observed sessions by $\sigma_{it}\sqrt d$. Three moving-average differences use short and long smoothing windows $(8,24)$, $(16,48)$, and $(32,96)$. We divide each difference by the 63-observation price standard deviation and then by the 252-observation standard deviation of that ratio. We clip features at five exponentially weighted standard deviations around their running means. Each row of $U_t$ contains the eight features of one asset.
+
+\subsection{Graph estimation and an equal-coefficient restriction}
+For each lookback $k\in\{252,504,756,1008,1260\}$, row $v_i$ of $V_{kt}$ concatenates the feature history of asset $i$ through $t$. We require complete histories for the longest window. Historical features may carry forward at most five dates on the union of market calendars. Propagation at $t$ requires an observed feature vector. Following the smooth-signal approach \citep{kal,pu}, we estimate
+\begin{equation}
+ A_{kt}=\arg\min_{\substack{A=A^\top,\;A\geq 0\\ \mathrm{diag}(A)=0}}
+ \left\{\frac12\sum_{i,j} A_{ij}\lVert v_i-v_j\rVert_2^2
+ -\alpha\sum_i\log (A\mathbf 1)_i+\beta\lVert A\rVert_F^2\right\}.
+ \label{eq:graph}
+\end{equation}
+The log term excludes isolated nodes and the quadratic term limits edge weights. We fix $\alpha=\beta=0.1$ and use warm-started L-BFGS-B with periodic convex-solver checks. Undirected edges measure similarity and cannot identify the direction of information flow.
+
+Write $G(A)=D^{-1/2}AD^{-1/2}$ with $D=\mathrm{diag}(A\mathbf 1)$, and $Z_{kt}=G(A_{kt})U_t$. Three designs add cross-market information to the same eight own-market features.
+\begin{equation}
+\begin{aligned}
+ E_{16}&=[U_t,\ G(\tfrac15\textstyle\sum_k A_{kt})U_t],&
+ M_{16}&=[U_t,\ \tfrac15\textstyle\sum_k Z_{kt}],\\
+ S_{48}&=[U_t,\ Z_{252,t},\ldots,Z_{1260,t}].&&
+\end{aligned}\label{eq:design}
+\end{equation}
+$E_{16}$ averages graphs before normalization. Its last eight columns alone define GMOM. $M_{16}$ averages propagated signals. The two designs differ because degrees depend on the graph. A linear regression on $M_{16}$ assigns the same slope vector, divided by five, to each $Z_{kt}$. Thus $S_{48}$ relaxes 32 equality restrictions in the original units. Comparing $S_{48}$ with $E_{16}$ also changes the order of normalization.
+
+\subsection{Experimental design}
+We train on pre-2000 observations, with graphs available from 1996, then expand the training window at each test block. The five blocks cover 2000--04, 2005--09, 2010--14, 2015--19, and 2020--22. These years informed the design. We \href{https://github.com/GordonBai/IEOR4576-Final-Project-Code-Replication/blob/3160f88c4c32348a4a9badf2a24b5e57d934387e/report/extension/HOLDOUT_FREEZE.json}{froze the primary tests} before scoring 2023--25 and reused the pre-2023 fits for the 2026 coverage stress test.
+
+We score $y_{it}=r_{i,t+1}/\sigma_{it}$ only when the next union-calendar return is observed. Eligible forecasts can still trade without labels. We observe 312,841 labels for 322,740 historical decisions and 40,964 for 42,264 holdout decisions. The execution experiment counts local quoted sessions, so its sample sizes differ.
+
+\newpage
+\section{Do separate graph windows improve forecasts?}
+\subsection{Model selection and statistical inference}
+We fit one pooled model per design with equal weight per labeled asset-day. The last 10\% of development dates serve as validation. At each validation or test boundary we purge labels realized on or after that date. Ordinary least squares (OLS) and the transformer use training-only standardization. We select models by validation mean squared error (MSE), refit on eligible development data, and freeze the parameters as graphs and features update.
+
+We compare OLS with 500-tree random forests, XGBoost, and a two-block FT-Transformer with four heads and width 32 \citep{rf,xgb,ft}. For each design and block, we tune each nonlinear model over 12 candidates using seed 7. We refit with seeds 7, 42, and 2026. All fits share the same five historical blocks.
+
+\tcap{Daily forecasts and delayed, cost-adjusted portfolios, 2000--2022}{tab:grid}
+{\tbl\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrrr@{}}
+\toprule
+Predictor & Inputs & MSE & IC & ICIR & Turnover & Max.\ DD & Net Sharpe\\
+\midrule
+OLS & Own only &1.080135&.0155&.0607&1.537&36.5\%&$-0.445$\\
+OLS & GMOM &1.080142&.0094&.0375&1.460&27.4\%&$-0.293$\\
+OLS & $E_{16}$ &1.080309&.0147&.0564&1.515&36.4\%&$-0.429$\\
+OLS & $M_{16}$ &1.080352&.0142&.0541&1.518&35.1\%&$-0.414$\\
+OLS & $S_{48}$ &1.080677&.0128&.0512&1.488&39.1\%&$-0.497$\\
+\midrule
+Random forest & $E_{16}$ &1.079953&.0203&.0812&1.872&52.1\%&$-0.785$\\
+Random forest & $S_{48}$ &1.079994&.0164&.0637&1.892&55.0\%&$-0.835$\\
+XGBoost & $E_{16}$ &1.079839&.0172&.0712&1.289&29.4\%&$-0.297$\\
+XGBoost & $S_{48}$ &1.079937&.0154&.0624&1.267&35.0\%&$-0.385$\\
+FT-Transformer & $E_{16}$ &1.080288&.0203&.0807&1.775&51.6\%&$-0.720$\\
+FT-Transformer & $S_{48}$ &1.081189&.0103&.0397&1.423&47.2\%&$-0.567$\\
+\bottomrule
+\end{tabular*}\par}
+\note{Nonlinear rows average three seeds. IC is the mean daily cross-sectional Pearson correlation of forecasts and outcomes on dates with at least five labels. ICIR divides this mean by its daily standard deviation. Turnover is daily traded notional divided by opening equity. DD is drawdown from peak wealth. Portfolios trade at the next local close and pay 1 bp per side on strategy orders.}
+
+\subsection{Testing the equality restrictions}
+For the primary OLS test let $d=\hat y_{S}-\hat y_M$ and $e=y-\hat y_M$. The realized excess loss is
+\begin{equation}
+ \Delta\mse=\mse(S_{48})-\mse(M_{16})=\overline{d^2}-2\overline{de}.
+ \label{eq:loss}
+\end{equation}
+Historically, $\overline{d^2}=0.000269$ and $\overline{de}=-0.000028$. The MSE penalty is 0.000325, or 0.030\% of restricted loss, with a 95\% interval of $[0.000225,0.000451]$. In the holdout, MSE rises from 1.038996 to 1.039059, a change of 0.000063 $[-0.000091,0.000201]$. Of five weights on $d$ from 0 to 1 in steps of 0.25, validation selects zero. The results are consistent with finite-sample estimation costs \citep{cw}.
+
+We draw 2,000 paired moving-block bootstrap samples in blocks of 20 dates, stratified by historical test period \citep{kun}. We retain the complete cross section and recompute loss per label or Sharpe from daily portfolio returns. Percentile intervals condition on fitted models and omit multiple-testing adjustments.
+
+All ten model--seed pairs have higher MSE under $S_{48}$ than under $E_{16}$. Each nonlinear model's seed-7 interval spans zero. Two transformer seeds improve net Sharpe with 48 inputs, but the three Sharpes range from $-1.151$ to $-0.121$. In the holdout, all XGBoost seeds rank $E_{16}$ first, $S_{48}$ second, and $M_{16}$ third. Mean net Sharpes of 0.743, 0.513, and 0.261 imply opposite conclusions about $S_{48}$ against the two benchmarks.
+
+Dropping two duplicate oil and gas proxies and rebuilding the graphs with matched solver restarts changes the OLS loss gap in \eqref{eq:loss} by $-0.000003$ $[-0.000076,0.000081]$ on 39,514 matched holdout labels.
+
+\newpage
+\section{Which returns can a trader earn?}
+\subsection{The cost of waiting one settlement}
+For the network-only forecast, the unscaled gross Sharpe falls from 1.437 at the signal close to 0.646 at the next local close. At one basis point (bp) per side, the corresponding figures are 0.466 and $-0.293$, a difference of $-0.759$ with interval $[-1.125,-0.419]$. Requiring positive volume at the delayed fill gives $-0.335$. These figures use a common execution ledger. Applying the replication's 15\% portfolio overlay to the same-close, zero-cost ledger gives 1.514, close to the separately constructed estimate in Table~\ref{tab:rep}.
+
+Let $s$ be a local settlement at which features become observable. An order placed then fills at $s+1$. The return ending at that fill belongs to the previously held position. To isolate the effect of target timing we fit two models on identical rows, with $h\in\{1,5\}$ and offset $a\in\{0,1\}$.
+\begin{equation}
+ y^{(a,h)}_{is} =
+ \frac{\prod_{j=1}^{h}(1+r_{i,s+a+j})-1}{\sigma_{is}\sqrt h}.
+ \label{eq:target}
+\end{equation}
+Both targets require complete returns. We purge both labels using the later end date and score both forecasts against post-fill returns. The targets share four returns at $h=5$ and none at $h=1$ (Figure~\ref{fig:targets}).
+
+\par\vspace{3pt}
+\noindent\makebox[\linewidth][c]{%
+\begin{tikzpicture}[x=1.95cm,y=1cm,font=\sffamily\fontsize{8.7}{10}\selectfont]
+\foreach \x in {0,...,6}{
+  \draw[grid,thin] (\x,-.07)--(\x,.79);}
+\foreach \x/\lab in {0/{Signal $s$},1/{Fill $s+1$},2/{$s+2$},3/{$s+3$},4/{$s+4$},5/{$s+5$},6/{$s+6$}}{
+  \node[anchor=south,text=muted,inner sep=1.8pt] at (\x,.77) {\lab};}
+\node[anchor=east,text=ink] at (-.25,.53) {Signal target ($a=0$)};
+\node[anchor=east,text=sea] at (-.25,.07) {Fill target ($a=1$)};
+\draw[ink,line width=1.4pt] (0,.53)--(5,.53);
+\draw[sea,line width=1.4pt] (1,.07)--(6,.07);
+\foreach \x in {0,...,5}{\fill[ink] (\x,.53) circle (2pt);}
+\foreach \x in {1,...,6}{\fill[sea] (\x,.07) circle (2pt);}
+\end{tikzpicture}}
+\fcap{Five-session training targets. The first return in the signal target accrues to the position held before the fill.}{fig:targets}
+
+\subsection{Positions, costs, and the primary economic test}
+Every signal opens one of five staggered cohorts. Its signed target as a fraction of decision-date equity is $0.15\,\mathrm{sign}(\hat y_{is})/(5N_s\sqrt{252}\,\sigma_{is})$, where $N_s$ counts eligible markets and outstanding commitments in closed markets. Each cohort holds a fixed quantity for five local sessions after entry. We net simultaneous orders in each asset and charge one-way costs on the resulting notional. For daily gross return $g_t$, turnover $\tau_t$ in opening-equity units, and cost $c$ in bp,
+\begin{equation}
+ R_t(c)=g_t-10^{-4}c\tau_t,\qquad
+ \sr(c)=\sqrt{252}\,\overline{R(c)}/\mathrm{sd}(R(c)).
+\end{equation}
+Both books execute at the next local close. The primary comparison charges 1 bp on strategy trades. The separate implementation test also charges both legs of a contract switch, net of any strategy turnover already charged that day.
+
+\tcap{Effect of moving the training target past the fill}{tab:timing}
+{\tbl\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llcrrrr@{}}
+\toprule
+Test period & Inputs &$h$ & Signal SR & Fill SR & Difference & 95\% interval\\
+\midrule
+2000--2022 & $M_{16}$ &5 &0.743&0.734&$-0.009$&$[-0.125,\phantom{-}0.090]$\\
+2023--2025 & $M_{16}$ &5 &0.439&0.601&$+0.162$&$[-0.012,\phantom{-}0.360]$\\
+2023--2025 & Own only &5 &0.393&0.628&$+0.235$&$[\phantom{-}0.064,\phantom{-}0.411]$\\
+\midrule
+2000--2022 & $M_{16}$ &1 &0.470&0.659&$+0.188$&$[-0.116,\phantom{-}0.479]$\\
+2023--2025 & $M_{16}$ &1 &0.025&0.628&$+0.603$&$[\phantom{-}0.088,\phantom{-}1.249]$\\
+2023--2025 & Own only &1 &0.160&0.473&$+0.313$&$[-0.196,\phantom{-}0.909]$\\
+\bottomrule
+\end{tabular*}\par}
+\note{All rows use OLS and five fixed-quantity cohorts. The target horizon $h$ changes while the holding rule stays fixed. Differences use unrounded values. The historical and recent comparisons cover 5,984 and 781 portfolio dates, respectively.}
+
+The five-session alignment effect for $M_{16}$ minus the effect for own history is $-0.073$ $[-0.235,0.111]$ in the holdout. The analogous one-session contrast is $+0.290$ $[0.054,0.573]$. This secondary result coincides with a fall in network turnover from 0.263 to 0.115 times equity per day. Lower trading costs and a change in gross exposure both affect the result. Daily settlements cannot identify a causal lead--lag relation.
+
+\newpage
+\section{Regime sensitivity and implementation risk}
+The historical loss penalty for $S_{48}$ relative to $M_{16}$ is positive in every test block. Its magnitude ranges from 0.000072 in 2010--14 to 0.000604 in 2000--04. The economic effect of shifting the target is less consistent. It changes sign across blocks and is most negative in 2020--22 (Figure~\ref{fig:regime}a). The 2023--25 point estimate comes from a single three-year episode.
+
+% Left panel uses block Sharpes from history_latency_portfolios.csv and the holdout.
+% Right panel uses month-end values of 100 times compounded daily net returns
+% in the three implementation ledgers for the holdout, including roll charges.
+\begin{center}
+\begin{tikzpicture}[font=\sffamily\fontsize{8.5}{10}\selectfont]
+\begin{scope}[x=1cm,y=1cm]
+\node[anchor=west,font=\sffamily\bfseries\small,text=ink] at (0,3.94) {(a) Alignment effect by test block};
+\begin{scope}[shift={(3.97,0.66)},x=10.25cm,y=.48cm]
+\foreach \x/\lab in {-.2/{$-0.2$},-.1/{$-0.1$},0/0,.1/{0.1},.2/{0.2}}{
+ \draw[grid,thin] (\x,-.45)--(\x,5.42);
+ \node[below,text=muted] at (\x,-.5) {\lab};}
+\draw[muted,thin] (0,-.45)--(0,5.42);
+\foreach \y/\lab/\val/\col in {5/2000--04/-.05588/ink,4/2005--09/.12854/ink,3/2010--14/-.01583/ink,2/2015--19/.10254/ink,1/2020--22/-.24530/ink,0/2023--25/.16218/sea}{
+ \node[anchor=east,text=muted] at (-.27,\y) {\lab};
+ \draw[\col,line width=1.35pt] (0,\y)--(\val,\y);
+ \fill[\col] (\val,\y) circle[radius=2.25pt];}
+\end{scope}
+\node[text=muted] at (3.49,-.22) {Fill minus signal, net Sharpe};
+\end{scope}
+\begin{scope}[shift={(7.55,0)},x=1cm,y=1cm]
+\node[anchor=west,font=\sffamily\bfseries\small,text=ink] at (0,3.94) {(b) Holdout wealth including roll costs};
+\begin{scope}[shift={(.75,.65)},x=.204cm,y=.298cm]
+\foreach \y in {100,102,104,106,108}{
+ \draw[grid,thin] (0,\y-98)--(36,\y-98);
+ \node[anchor=east,text=muted] at (0,\y-98){\y};}
+\foreach \x/\lab in {0/Dec 2022,12/2023,24/2024,36/2025}{
+ \node[below,text=muted] at (\x,0){\lab};}
+\draw[muted,thin] (0,0)--(36,0);
+\begin{scope}[shift={(0,-98)}]
+\draw[ink,line width=1.05pt,line join=round] plot coordinates {(0,100) (1,101.024) (2,100.901) (3,99.479) (4,99.963) (5,99.182) (6,100.101) (7,102.450) (8,101.870) (9,101.299) (10,99.977) (11,101.279) (12,101.730) (13,102.363) (14,103.256) (15,104.843) (16,104.714) (17,105.190) (18,104.207) (19,104.138) (20,104.241) (21,105.161) (22,102.481) (23,103.333) (24,102.664) (25,104.629) (26,103.703) (27,103.139) (28,101.177) (29,101.483) (30,103.655) (31,103.355) (32,104.371) (33,105.434) (34,106.989) (35,107.251) (36,107.341)};
+\draw[ocher,line width=1.05pt,densely dashed,line join=round] plot coordinates {(0,100) (1,101.204) (2,101.765) (3,99.785) (4,99.858) (5,99.140) (6,99.964) (7,102.138) (8,101.723) (9,101.242) (10,99.549) (11,100.493) (12,101.090) (13,101.291) (14,102.490) (15,103.815) (16,103.825) (17,104.015) (18,102.916) (19,102.536) (20,102.542) (21,103.635) (22,101.027) (23,101.887) (24,101.163) (25,102.865) (26,102.156) (27,101.598) (28,99.537) (29,99.758) (30,101.888) (31,101.446) (32,102.515) (33,103.541) (34,104.030) (35,104.184) (36,104.357)};
+\draw[sea,line width=1.15pt,line join=round] plot coordinates {(0,100) (1,100.991) (2,101.783) (3,99.945) (4,100.195) (5,99.195) (6,100.309) (7,102.727) (8,102.330) (9,102.180) (10,100.954) (11,102.132) (12,102.457) (13,102.781) (14,103.817) (15,105.277) (16,105.376) (17,105.662) (18,104.552) (19,104.260) (20,104.161) (21,105.070) (22,102.600) (23,103.250) (24,102.528) (25,104.330) (26,103.506) (27,102.872) (28,100.876) (29,101.209) (30,103.512) (31,103.312) (32,104.481) (33,105.521) (34,106.376) (35,106.626) (36,106.733)};
+\end{scope}
+\end{scope}
+\draw[sea,line width=1.15pt] (.03,-.22)--(.47,-.22);
+\node[anchor=west] at (.48,-.22) {$M_{16}$ fill};
+\draw[ocher,densely dashed,line width=1.1pt] (2.55,-.22)--(3.01,-.22);
+\node[anchor=west] at (3.02,-.22) {$M_{16}$ signal};
+\draw[ink,line width=1.1pt] (5.51,-.22)--(5.96,-.22);
+\node[anchor=west] at (5.97,-.22) {Own fill};
+\end{scope}
+\end{tikzpicture}
+\end{center}
+\vspace{-7pt}
+\fcap{Five-session strategies with delayed entry. Panel (a) charges 1 bp on rebalancing. Panel (b) shows month-end values from daily returns, starting at 100, with 1 bp on rebalancing and rolls. Unobserved returns contribute zero booked profit or loss.}{fig:regime}
+
+\subsection{Trading costs and alternative benchmarks}
+After roll charges, the fill-aligned network strategy earns a net Sharpe of 0.549. The own-market strategy earns 0.578 with less turnover. The paired difference is $-0.029$ with a 95\% interval of $[-0.264,0.205]$. A 252-session trend sign and an equally weighted combination of 21-, 63-, and 252-session signs earn Sharpes of $-0.090$ and $-0.634$ under the same execution and fee convention with daily risk sizing.
+
+\tcap{Five-session holdout portfolios after contract rolls, 2023--2025}{tab:cost}
+{\tbl\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}
+\toprule
+ & \multicolumn{4}{c}{Risk and return at 1 bp} & \multicolumn{3}{c}{Net Sharpe at cost per side}\\
+\cmidrule(lr){2-5}\cmidrule(l){6-8}
+Portfolio & Mean & Volatility & Max.\ DD & Turnover & 0 bp & 1 bp & 5 bp\\
+\midrule
+$M_{16}$, signal &1.45\%&3.73\%&6.97\%&0.198&0.522&0.387&$-0.148$\\
+$M_{16}$, fill   &2.18\%&3.97\%&7.48\%&0.192&0.671&0.549&\phantom{$-$}0.061\\
+Own only, fill   &2.37\%&4.10\%&6.99\%&0.185&0.692&0.578&\phantom{$-$}0.122\\
+\bottomrule
+\end{tabular*}\par}
+\note{Means and volatilities are annualized. Turnover includes net roll legs. The 1 bp annual cost drag for the fill-aligned network portfolio is $252\times0.1924\times10^{-4}=0.485\%$ of equity.}
+
+A flat fee per unit of notional omits market impact, which depends on order size, depth, and participation. Settlements alone cannot identify capacity. We also omit contract rounding, financing, and collateral income.
+
+\subsection{Contract expiry and missing prices}
+The last quote for the Eurodollar proxy FN is dated June 20, 2023. CME documents the transition to SOFR and natural expiry of the remaining May and June contracts \citep{cme}. Our vendor metadata list June 19 as the final trading date. The series ends while the simulated books are short. The unresolved exposure reaches 28.46\% of terminal equity under fill training and 10.31\% under signal training. These are positions carried by the simulation. An actual expired contract would require settlement.
+
+After examining this case, we tested an entry screen requiring a known last trading date strictly beyond the signal date plus eight weekdays, allowing one day for entry, five for holding, and two for a buffer. Rejected allocations stay in cash. The rule blocks 3,454 of 42,264 decisions. Exposure unquoted for more than 30 days falls from 30.11\% to 0.85\% of terminal equity. Twenty reassignments with the same number of blocked decisions in each date and asset class give a median of 30.47\% and a range of 10.48--31.08\%. The identity of the excluded markets matters.
+
+\newpage
+\section{Can missing settlements reverse the ranking?}
+Stale prices can distort measured performance \citep{glm}. We hold fees and the history before day $T$ fixed. For portfolio $j$, net the signed closing weights $w_{jiT}$ within contract family $i$ and write $a_{ji}=(1+g_{jT})w_{jiT}$ in opening-equity units. A shared price move $|\delta_i|\leq b$ changes the last net return by $a_j^\top\delta$. If $\Delta\mu_0$ is the recorded annualized mean return of portfolio $L$ less that of $R$, the attainable range is
+\begin{equation}
+ \Delta\mu(\delta)\in [\Delta\mu_0-B,\ \Delta\mu_0+B],\qquad
+ B=\frac{252b}{T}\lVert a_L-a_R\rVert_1 .
+ \label{eq:bounds}
+\end{equation}
+Choosing the signs of the exposure differences or their opposites attains the endpoints. The screen raises the minimum shock bound that erases the mean timing gain from 9.05\% to 24.56\%. For prior return sum $S$ and sum of squares $Q$, Sharpe varies with final return $x$ as $(S+x)/\sqrt{T(Q+x^2)-(S+x)^2}$. Its derivative has the sign of $Q-Sx$. Summing the family shock segments gives a polygon of feasible return pairs. We search its edges and any interior slice at $x=Q/S$ for the left portfolio to a tolerance of 0.00005 in Sharpe units.
+
+\tcap{Attainable net Sharpe differences under shared terminal moves of up to 10\%}{tab:bounds}
+{\tbl\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrr@{}}
+\toprule
+Period & Contrast and revalued positions & Ordinary entries & Maturity screen\\
+\midrule
+2023--25 & Fill minus signal, all open & $[-0.068,\phantom{-}0.335]$ & $[\phantom{-}0.062,\phantom{-}0.204]$\\
+2023--25 & Fill minus signal, over 30 days & $[-0.013,\phantom{-}0.270]$ & $[\phantom{-}0.121,\phantom{-}0.142]$\\
+2023--25 & Network minus own, all open & $[-0.176,\phantom{-}0.109]$ & $[-0.177,\phantom{-}0.120]$\\
+2026 & Fill minus signal, all open & $[-0.452,\phantom{-}0.517]$ & $[-0.526,\phantom{-}0.514]$\\
+\bottomrule
+\end{tabular*}\par}
+\note{All strategies use five-session cohorts and 1 bp including rolls. Timing compares two $M_{16}$ fits. The network and own-market comparison uses fill training for both. Each range is conditional on a shock budget and has no sampling probability attached.}
+
+\subsection{Limitations and robustness}
+The screen assumes known expiry dates and approximates trading calendars with weekdays. Gross open positions still equal 21.10\% of equity at year-end 2025. Terminal shocks cannot recover interim returns. In 2026, 33 series end on April 3. By October 28, screened exposure without a quote for over 30 days reaches 59.73\%.
+
+Removing the duplicate proxies shifts the unscreened 2023--25 timing range to $[0.059,0.322]$. These exploratory tests need independent settlement records for validation.
+
+\section{Conclusion}
+We recover the published network Sharpe, yet find little benefit from separate graph windows. With the maturity screen, the 2023--25 timing gain survives all shared 10\% shocks. Sampling uncertainty and settlement risk both leave the ranking of network and own-market forecasts unresolved.
+
+\begingroup
+\renewcommand{\refname}{References}
+\renewcommand{\bibsection}{\par{\sffamily\bfseries\fontsize{12}{14}\selectfont\color{ink}References\par}\vspace{-3pt}}
+\renewcommand{\bibfont}{\fontsize{8.55}{9.8}\selectfont}
+\setlength{\bibsep}{.3pt}
+\begin{thebibliography}{12}
+\bibitem{mop} Moskowitz, T. J., Y. H. Ooi, and L. H. Pedersen (2012). \paperref{https://doi.org/10.1016/j.jfineco.2011.11.003}{Time series momentum}. \emph{Journal of Financial Economics} 104, 228--250.
+\bibitem{pu} Pu, X., S. Roberts, X. Dong, and S. Zohren (2023). \paperref{https://arxiv.org/abs/2308.11294}{Network momentum across asset classes}. arXiv:2308.11294.
+\bibitem{li} Li, L., and W. Ferreira (2025). \paperref{https://arxiv.org/abs/2501.07135}{Follow the leader: Enhancing systematic trend-following using network momentum}. arXiv:2501.07135.
+\bibitem{man} Man AHL (2023). \paperref{https://www.man.com/insights/need-for-speed-trend-following}{The need for speed in trend-following strategies}. Man Group, January 4.
+\bibitem{kal} Kalofolias, V. (2016). \paperref{https://proceedings.mlr.press/v51/kalofolias16.html}{How to learn a graph from smooth signals}. \emph{Proceedings of AISTATS} 51, 920--929.
+\bibitem{rf} Breiman, L. (2001). \paperref{https://doi.org/10.1023/A:1010933404324}{Random forests}. \emph{Machine Learning} 45, 5--32.
+\bibitem{xgb} Chen, T., and C. Guestrin (2016). \paperref{https://doi.org/10.1145/2939672.2939785}{XGBoost: A scalable tree boosting system}. \emph{Proceedings of KDD}, 785--794.
+\bibitem{ft} Gorishniy, Y., I. Rubachev, V. Khrulkov, and A. Babenko (2021). \paperref{https://arxiv.org/abs/2106.11959}{Revisiting deep learning models for tabular data}. \emph{NeurIPS} 34.
+\bibitem{cw} Clark, T., and K. West (2007). \paperref{https://doi.org/10.1016/j.jeconom.2006.05.023}{Approximately normal tests for equal predictive accuracy in nested models}. \emph{J. Econometrics} 138, 291--311.
+\bibitem{kun} K\"unsch, H. R. (1989). \paperref{https://doi.org/10.1214/aos/1176347265}{The jackknife and the bootstrap for general stationary observations}. \emph{Annals of Statistics} 17, 1217--1241.
+\bibitem{cme} CME Group (2023). \paperref{https://www.cmegroup.com/media-room/press-releases/2023/4/24/cme_group_completeskeymilestonesinconversionofeurodollarfutureso.html}{CME Group completes key milestones in conversion of Eurodollar futures, options and cleared swaps to SOFR-based derivatives}. Press release, April 24.
+\bibitem{glm} Getmansky, M., A. W. Lo, and I. Makarov (2004). \paperref{https://doi.org/10.1016/j.jfineco.2004.04.001}{An econometric model of serial correlation and illiquidity in hedge fund returns}. \emph{J. Financial Economics} 74, 529--609.
+\end{thebibliography}
+\endgroup
+\end{document}
