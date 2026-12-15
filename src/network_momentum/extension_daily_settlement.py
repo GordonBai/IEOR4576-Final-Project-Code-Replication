@@ -155,8 +155,18 @@ def run_daily_settlement(stages, models, include_turnover_match=False):
             # Forecast support was checked against the same mechanism index for
             # each seed, so one constant-long ledger serves all three pairs.
             fixed_long = pd.Series(1.0, index=ols_ensemble.index, name="forecast")
-            reference = "long_only.parquet" if stage == "holdout" else "long_only_coverage.parquet"
-            record(candidate, fixed_long, strategy_root / reference)
+            reference = strategy_root / (
+                "long_only.parquet" if stage == "holdout" else "long_only_coverage.parquet"
+            )
+            if not reference.exists():
+                # The turnover experiment only builds the holdout book. The full
+                # replay in script 26 also saves a constant-long book for 2026.
+                benchmark = Candidate("original", "long", "eligible", 7)
+                reference = (
+                    SUPPLEMENT / "evaluation" / stage / benchmark.location
+                    / "sign" / "next_close" / "ledger.parquet"
+                )
+            record(candidate, fixed_long, reference)
             pairs.extend(
                 (("xgb", "ensemble16", seed), ("long_only", "ensemble16", 7)) for seed in SEEDS
             )

@@ -28,7 +28,8 @@ REPORT_TABLES = (
 def smooth_signal(wide, span):
     """Smooth using only current and earlier observed forecasts for each asset."""
     smoothed = wide.ewm(span=span, adjust=False, ignore_na=True).mean()
-    return smoothed.where(wide.notna()).stack()
+    # Keep only observed asset-dates under both pandas 2 and 3.
+    return smoothed.where(wide.notna()).stack(future_stack=True).dropna()
 
 
 def execution(forecast, market, block, *, dates=None, include_asset_details=False):

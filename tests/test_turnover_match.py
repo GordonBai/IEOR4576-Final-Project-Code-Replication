@@ -18,7 +18,7 @@ def test_smoothing_is_causal_and_preserves_missing_forecasts():
     )
     assert (index[1], "a") not in full.index
     assert full.loc[(index[2], "a")] == 0
-    pd.testing.assert_series_equal(smooth_signal(panel, 1), panel.stack())
+    pd.testing.assert_series_equal(smooth_signal(panel, 1), panel.stack().dropna())
 
 
 def test_turnover_matching_uses_only_turnover_and_refines_brackets():
