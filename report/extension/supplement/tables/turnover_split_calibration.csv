@@ -1,0 +1,2 @@
+calibration_start,calibration_end,calibration_days,evaluation_start,evaluation_end,evaluation_days,selected_span,xgb_calibration_target,ols_calibration_turnover
+2023-01-02,2023-06-26,126,2023-06-27,2025-12-31,655,78.0,0.11330588285853775,0.11788204184415403

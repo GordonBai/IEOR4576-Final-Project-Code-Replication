@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "base_revision": "736fb748b765a3ce8bd023ff83536a03d08dc30e",
+  "status": "Exploratory completion after reviewing the original holdout. No new confirmatory sample.",
+  "universe": "original",
+  "base_models": [
+    "ols",
+    "xgb",
+    "rf",
+    "ft"
+  ],
+  "base_inputs": [
+    "ensemble16",
+    "separate48"
+  ],
+  "extra_controls": {
+    "ols": [
+      "mean16",
+      "own8",
+      "knn16"
+    ],
+    "xgb": [
+      "mean16"
+    ],
+    "mlp": [
+      "ensemble16",
+      "separate48"
+    ]
+  },
+  "fit_cutoff_recent": "2023-01-01",
+  "stages": [
+    "history",
+    "holdout",
+    "coverage"
+  ],
+  "coverage_role": "2026 through the final available quote is a separate coverage stress, with no refit.",
+  "seeds": [
+    7,
+    42,
+    2026
+  ],
+  "search_seed": 7,
+  "cost_bps": [
+    0,
+    0.5,
+    1,
+    2,
+    5
+  ],
+  "reference_cost_bps": 1,
+  "execution": "sign, next eligible local close, no portfolio overlay, net strategy turnover only, forced exit where tradable at stage end",
+  "bootstrap": {
+    "draws": 2000,
+    "seed": 4576,
+    "block_lengths": [
+      10,
+      20,
+      40
+    ],
+    "reference_length": 20,
+    "unit": "paired date blocks within stage and historical folds; same draws for all seeds. Estimate the arithmetic mean of seed-specific effects. Percentile intervals condition on the fits. Simultaneous centered max-t band across the ten original grid comparisons at 1 bp, within stage."
+  },
+  "supplementary_graph": {
+    "type": "symmetric union of five nearest neighbors in each of the original five rolling feature-history distances, mean adjacency then symmetric normalization",
+    "neighbors": 5,
+    "model": "ols"
+  },
+  "supplementary_mlp": {
+    "hidden": [
+      64,
+      32
+    ],
+    "activation": "ReLU",
+    "learning_rates": [
+      0.001,
+      0.003
+    ],
+    "weight_decay": [
+      0.0001,
+      0.01
+    ],
+    "epochs": 30,
+    "patience": 5,
+    "batch": 2048,
+    "optimizer": "AdamW",
+    "tuning": "seed 7, final chronological 10% with label purge, select minimum validation MSE and duration then refit"
+  },
+  "turnover": "Pre-2023 OOS calibration, then a separate post hoc holdout turnover match. Selection uses turnover only. Do not call the realized match prospective.",
+  "marks": "Same family shock for both portfolios, ±10% on the terminal date, all unresolved and >30 calendar days without a quote. Conditional sensitivity only."
+}
