@@ -1,0 +1,4 @@
+stage,model,inputs,overlay,execution,cost_bps,trading_days,net_sharpe,annual_mean,daily_turnover
+history,ols,ensemble16,none,close,0,5984,1.504839600716059,0.05870593394192352,1.5144088832625724
+history,ols,ensemble16,none,next_close,0,5984,0.5159361430728879,0.020797943316173077,1.5149101979346304
+history,ols,ensemble16,none,next_close,1,5984,-0.42882430922345754,-0.01737779367177961,1.5149101979346304
